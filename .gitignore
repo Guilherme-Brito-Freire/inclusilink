@@ -1,0 +1,72 @@
+#
+#   General Gitignore
+#
+
+.vscode
+
+#
+#   Front End gitignore
+#
+
+# Logs
+inclusilink-front/logs
+inclusilink-front/*.log
+inclusilink-front/npm-debug.log*
+inclusilink-front/yarn-debug.log*
+inclusilink-front/yarn-error.log*
+inclusilink-front/pnpm-debug.log*
+inclusilink-front/lerna-debug.log*
+
+inclusilink-front/node_modules
+inclusilink-front/dist
+inclusilink-front/dist-ssr
+inclusilink-front/*.local
+
+# Editor directories and files
+inclusilink-front/.vscode/*
+inclusilink-front/!.vscode/extensions.json
+inclusilink-front/.idea
+inclusilink-front/.DS_Store
+inclusilink-front/*.suo
+inclusilink-front/*.ntvs*
+inclusilink-front/*.njsproj
+inclusilink-front/*.sln
+inclusilink-front/*.sw?
+
+#
+#   Backend gitignore
+#
+
+backend/backend/HELP.md
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+backend/!**/src/main/**/target/
+backend/!**/src/test/**/target/
+
+### STS ###
+backend/.apt_generated
+backend/.classpath
+backend/.factorypath
+backend/.project
+backend/.settings
+backend/.springBeans
+backend/.sts4-cache
+
+### IntelliJ IDEA ###
+backend/.idea
+backend/*.iws
+backend/*.iml
+backend/*.ipr
+
+### NetBeans ###
+backend/nbproject/private/
+backend/nbbuild/
+backend/dist/
+backend/nbdist/
+backend/.nb-gradle/
+backend/build/
+backend/!**/src/main/**/build/
+backend/!**/src/test/**/build/
+
+### VS Code ###
+backend/.vscode/
