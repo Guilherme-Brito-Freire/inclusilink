@@ -23,26 +23,14 @@ public class UserDetailsImpl implements UserDetails {
     private final UserEntity user;
 
     // Lists of Internal Roles
-    private final String adminRole = "ROLE_ADMINISTRATOR";
-    private final String customerRole = "ROLE_CUSTOMER";
-    private final String companyRole = "ROLE_COMPANY";
+    private static final String adminRole = "ROLE_ADMINISTRATOR";
+    private static final String customerRole = "ROLE_CUSTOMER";
+    private static final String companyRole = "ROLE_COMPANY";
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-
-        List<GrantedAuthority> authorities = new ArrayList<>();
-
-        authorities.add(new SimpleGrantedAuthority(customerRole));
-
-        // Add the Roles rules to control the permission
-        if (user.getRole() == RoleName.ROLE_COMPANY || user.getRole() == RoleName.ROLE_ADMINISTRATOR) {
-            authorities.add(new SimpleGrantedAuthority(companyRole));
-        }
-        if (user.getRole() == RoleName.ROLE_ADMINISTRATOR){
-            authorities.add(new SimpleGrantedAuthority(adminRole));
-        }
-
-        return authorities;
+        // Match and return
+        return matchRoles(user.getRole());
     }
 
     @Override
@@ -73,5 +61,21 @@ public class UserDetailsImpl implements UserDetails {
     @Override
     public boolean isEnabled() {
         return UserDetails.super.isEnabled();
+    }
+
+    public static Collection<? extends GrantedAuthority> matchRoles(RoleName role) {
+        List<GrantedAuthority> authorities = new ArrayList<>();
+
+        authorities.add(new SimpleGrantedAuthority(customerRole));
+
+        // Add the Roles rules to control the permission
+        if (role == RoleName.ROLE_COMPANY || role == RoleName.ROLE_ADMINISTRATOR) {
+            authorities.add(new SimpleGrantedAuthority(companyRole));
+        }
+        if (role == RoleName.ROLE_ADMINISTRATOR){
+            authorities.add(new SimpleGrantedAuthority(adminRole));
+        }
+
+        return authorities;
     }
 }

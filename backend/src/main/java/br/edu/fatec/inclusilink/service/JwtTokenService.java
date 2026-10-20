@@ -1,10 +1,12 @@
 package br.edu.fatec.inclusilink.service;
 
 import br.edu.fatec.inclusilink.config.security.UserDetailsImpl;
+import br.edu.fatec.inclusilink.enums.RoleName;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTCreationException;
 import com.auth0.jwt.exceptions.JWTVerificationException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -14,9 +16,11 @@ import java.time.ZonedDateTime;
 @Service
 public class JwtTokenService {
 
-    private static final String SECRET_KEY = "4Z^XrroxR@dWxqf$mTTKwW$!@#qGr4P";
+    @Value("${JWT_SECRET}")
+    private String SECRET_KEY;
 
-    private static final String ISSUER = "pizzurg-api";
+    @Value("${ISSUER}")
+    private String ISSUER;
 
     public String generateToken(UserDetailsImpl user) {
         try {
@@ -26,6 +30,7 @@ public class JwtTokenService {
                     .withIssuedAt(creationDate())
                     .withExpiresAt(expirationDate())
                     .withSubject(user.getUsername())
+                    .withClaim("role",user.getUser().getRole().name())
                     .sign(algorithm);
         } catch (JWTCreationException exception){
             throw new JWTCreationException("Error in generate token.", exception);
@@ -40,6 +45,19 @@ public class JwtTokenService {
                     .build()
                     .verify(token)
                     .getSubject();
+        } catch (JWTVerificationException exception){
+            throw new JWTVerificationException("Invalid token");
+        }
+    }
+
+    public RoleName getRoleFromToken(String token) {
+        try {
+            Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
+            return RoleName.valueOf(JWT.require(algorithm)
+                    .withIssuer(ISSUER)
+                    .build()
+                    .verify(token)
+                    .getClaim("role").asString());
         } catch (JWTVerificationException exception){
             throw new JWTVerificationException("Invalid token");
         }
