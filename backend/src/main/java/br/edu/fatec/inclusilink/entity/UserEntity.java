@@ -1,5 +1,6 @@
 package br.edu.fatec.inclusilink.entity;
 
+import br.edu.fatec.inclusilink.enums.RoleName;
 import br.edu.fatec.inclusilink.validation.UserCpf;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -35,6 +36,8 @@ public class UserEntity {
 
     @UserCpf
     private String cpf;
+
+    private RoleName role;
 
     //TODO: CV + access enum
 }
