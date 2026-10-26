@@ -1,0 +1,195 @@
+import 'package:animated_bottom_navigation_bar/animated_bottom_navigation_bar.dart';
+import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/theme/app_colors.dart';
+import 'package:inclusilink_mobile/l10n/generated/app_localizations.dart';
+
+/// Data class to define navigation destinations
+class NavItem {
+  final IconData icon;
+  final IconData selectedIcon;
+  final String Function(AppLocalizations) getLabel;
+
+  const NavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.getLabel,
+  });
+}
+
+/// Constant list to control the navigation buttons efficiently
+final List<NavItem> kNavigationDestinations = [
+  NavItem(
+    icon: Icons.home_outlined,
+    selectedIcon: Icons.home,
+    getLabel: (l10n) => l10n.navHome,
+  ),
+  NavItem(
+    icon: Icons.explore_outlined,
+    selectedIcon: Icons.explore,
+    getLabel: (l10n) => l10n.navExplore,
+  ),
+  NavItem(
+    icon: Icons.notifications_outlined,
+    selectedIcon: Icons.notifications,
+    getLabel: (l10n) => l10n.navNotifications,
+  ),
+  NavItem(
+    icon: Icons.person_outline,
+    selectedIcon: Icons.person,
+    getLabel: (l10n) => l10n.navProfile,
+  ),
+];
+
+class CustomNavigationBar extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+
+  const CustomNavigationBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final double width = MediaQuery.of(context).size.width;
+    // Centers for 4 icons: -0.75, -0.25, 0.25, 0.75
+    final double alignmentX = (selectedIndex - 1.5) * 0.5;
+
+    // Absolute center X for notch and FAB
+    final double centerX = width / 2 + (alignmentX * (width / 2));
+    const double fabWidth = 56;
+
+    const double currentRadius = 0;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Custom Painter for the Moving Notch "Distortion" effect
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: alignmentX, end: alignmentX),
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          builder: (context, value, child) {
+            return CustomPaint(
+              size: Size(width, 80),
+              painter: MovingNotchPainter(
+                alignmentX: value,
+                color: AppColors.primaryLight,
+                radius: currentRadius,
+              ),
+            );
+          },
+        ),
+
+        AnimatedBottomNavigationBar(
+          icons: kNavigationDestinations.map((item) => item.icon).toList(),
+          activeIndex: selectedIndex,
+          onTap: onDestinationSelected,
+          gapLocation: GapLocation.none,
+          notchSmoothness: NotchSmoothness.verySmoothEdge,
+          backgroundColor: Colors.transparent,
+          leftCornerRadius: currentRadius,
+          rightCornerRadius: currentRadius,
+          activeColor: Colors.transparent,
+          inactiveColor: AppColors.white,
+          elevation: 10,
+        ),
+
+        // Moving FAB
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeInOut,
+          left: centerX - (fabWidth / 2),
+          top: -32,
+          child: FloatingActionButton(
+            onPressed: () {
+              onDestinationSelected(selectedIndex);
+            },
+            backgroundColor: AppColors.primary,
+            shape: const CircleBorder(),
+            elevation: 15,
+            child: Icon(
+              kNavigationDestinations[selectedIndex].selectedIcon,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class MovingNotchPainter extends CustomPainter {
+  final double alignmentX;
+  final Color color;
+  final double radius;
+
+  MovingNotchPainter({
+    required this.alignmentX,
+    required this.color,
+    required this.radius,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+    final double centerX = size.width / 2 + (alignmentX * (size.width / 2));
+    const double notchWidth = 100;
+    const double notchHeight = 40;
+
+    // Top Left Corner
+    path.moveTo(0, radius);
+    if (radius > 0) {
+      path.quadraticBezierTo(0, 0, radius, 0);
+    } else {
+      path.lineTo(0, 0);
+    }
+
+    // Line to the notch
+    path.lineTo(centerX - notchWidth / 2 - 30, 0);
+
+    // Notch Distortion
+    path.cubicTo(
+      centerX - notchWidth / 2,
+      0,
+      centerX - notchWidth / 3,
+      notchHeight,
+      centerX,
+      notchHeight,
+    );
+    path.cubicTo(
+      centerX + notchWidth / 3,
+      notchHeight,
+      centerX + notchWidth / 2,
+      0,
+      centerX + notchWidth / 2 + 30,
+      0,
+    );
+
+    // Top Right Corner
+    path.lineTo(size.width - radius, 0);
+    if (radius > 0) {
+      path.quadraticBezierTo(size.width, 0, size.width, radius);
+    } else {
+      path.lineTo(size.width, 0);
+    }
+
+    path.lineTo(size.width, size.height);
+    path.lineTo(0, size.height);
+    path.close();
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(MovingNotchPainter oldDelegate) =>
+      oldDelegate.alignmentX != alignmentX ||
+      oldDelegate.color != color ||
+      oldDelegate.radius != radius;
+}

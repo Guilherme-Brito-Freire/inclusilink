@@ -1,0 +1,31 @@
+{
+  "@@locale": "pt",
+  "appTitle": "InclusiLink",
+  "@appTitle": {
+    "description": "Título principal do aplicativo"
+  },
+  "loginEmailHint": "E-mail",
+  "@loginEmailHint": {
+    "description": "Dica para o campo de e-mail no login"
+  },
+  "loginPasswordHint": "Senha",
+  "@loginPasswordHint": {
+    "description": "Dica para o campo de senha no login"
+  },
+  "loginButton": "Entrar",
+  "@loginButton": {
+    "description": "Texto do botão de entrar"
+  },
+  "navHome": "Início",
+  "navExplore": "Explorar",
+  "navNotifications": "Notificações",
+  "navProfile": "Perfil",
+  "homeTitle": "Início",
+  "homeSubtitle": "Bem-vindo ao InclusiLink.",
+  "exploreTitle": "Explorar",
+  "exploreSubtitle": "Encontre conexões e oportunidades.",
+  "notificationsTitle": "Notificações",
+  "notificationsSubtitle": "Acompanhe suas atualizações.",
+  "profileTitle": "Perfil",
+  "profileSubtitle": "Gerencie as configurações da sua conta."
+}
