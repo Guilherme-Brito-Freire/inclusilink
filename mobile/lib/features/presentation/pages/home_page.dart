@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_navigation_bar.dart';
 import 'package:inclusilink_mobile/core/widgets/home_app_bar.dart';
 import 'package:inclusilink_mobile/features/presentation/controllers/navigation_controller.dart';
-import 'package:inclusilink_mobile/l10n/generated/app_localizations.dart';
+import 'package:inclusilink_mobile/features/presentation/pages/main_pages/explore_page.dart';
+import 'package:inclusilink_mobile/features/presentation/pages/main_pages/initial_page.dart';
+import 'package:inclusilink_mobile/features/presentation/pages/main_pages/notifications_page.dart';
+import 'package:inclusilink_mobile/features/presentation/pages/main_pages/profile_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -15,6 +18,13 @@ class _HomePageState extends State<HomePage> {
   final NavigationController _navigationController = NavigationController();
   late final PageController _pageController;
   bool _isSyncing = false;
+
+  final List<Widget> _pages = const [
+    InitialPage(),
+    ExplorePage(),
+    NotificationsPage(),
+    ProfilePage(),
+  ];
 
   @override
   void initState() {
@@ -47,8 +57,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
     return ListenableBuilder(
       listenable: _navigationController,
       builder: (context, _) {
@@ -62,12 +70,7 @@ class _HomePageState extends State<HomePage> {
                 _navigationController.setSelectedIndex(index);
               }
             },
-            children: [
-              _SectionPlaceholder(title: l10n.homeTitle, subtitle: l10n.homeSubtitle),
-              _SectionPlaceholder(title: l10n.exploreTitle, subtitle: l10n.exploreSubtitle),
-              _SectionPlaceholder(title: l10n.notificationsTitle, subtitle: l10n.notificationsSubtitle),
-              _SectionPlaceholder(title: l10n.profileTitle, subtitle: l10n.profileSubtitle),
-            ],
+            children: _pages,
           ),
           bottomNavigationBar: CustomNavigationBar(
             selectedIndex: selectedIndex,
@@ -77,30 +80,6 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       },
-    );
-  }
-}
-
-class _SectionPlaceholder extends StatelessWidget {
-  final String title;
-  final String subtitle;
-
-  const _SectionPlaceholder({
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.displayMedium),
-          const SizedBox(height: 8),
-          Text(subtitle, style: Theme.of(context).textTheme.bodyLarge),
-        ],
-      ),
     );
   }
 }
