@@ -56,11 +56,15 @@ class CustomNavigationBar extends StatelessWidget {
     // Centers for 4 icons: -0.75, -0.25, 0.25, 0.75
     final double alignmentX = (selectedIndex - 1.5) * 0.5;
 
-    // Absolute center X for notch and FAB
+    // Absolute center X for notch and diamond button
     final double centerX = width / 2 + (alignmentX * (width / 2));
-    const double fabWidth = 56;
-
+    const double diamondSize = 50;
     const double currentRadius = 0;
+
+    // 0.125 turns (45°) makes the square a diamond (losango);
+    // adding 0.5 turns (180°) per index makes it spin on every tab change
+    // and always land in the diamond orientation.
+    final double targetTurns = 0.125 + (selectedIndex * 0.5);
 
     return Stack(
       clipBehavior: Clip.none,
@@ -96,23 +100,47 @@ class CustomNavigationBar extends StatelessWidget {
           elevation: 10,
         ),
 
-        // Moving FAB
+        // Moving & Rotating Diamond (Losango) Button
         AnimatedPositioned(
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeInOut,
-          left: centerX - (fabWidth / 2),
-          top: -32,
-          child: FloatingActionButton(
-            onPressed: () {
-              onDestinationSelected(selectedIndex);
-            },
-            backgroundColor: AppColors.primary,
-            shape: const CircleBorder(),
-            elevation: 15,
-            child: Icon(
-              kNavigationDestinations[selectedIndex].selectedIcon,
-              color: Colors.white,
-              size: 28,
+          left: centerX - (diamondSize / 2),
+          top: -28,
+          child: GestureDetector(
+            onTap: () => onDestinationSelected(selectedIndex),
+            child: SizedBox(
+              width: diamondSize,
+              height: diamondSize,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  AnimatedRotation(
+                    turns: targetTurns,
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeInOut,
+                    child: Container(
+                      width: diamondSize,
+                      height: diamondSize,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Colors.black38,
+                            blurRadius: 12,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    kNavigationDestinations[selectedIndex].selectedIcon,
+                    color: Colors.white,
+                    size: 26,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
