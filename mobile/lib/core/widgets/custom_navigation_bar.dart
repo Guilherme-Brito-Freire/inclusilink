@@ -52,6 +52,7 @@ class CustomNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final double width = MediaQuery.of(context).size.width;
     // Centers for 4 icons: -0.75, -0.25, 0.25, 0.75
     final double alignmentX = (selectedIndex - 1.5) * 0.5;
@@ -70,24 +71,25 @@ class CustomNavigationBar extends StatelessWidget {
       clipBehavior: Clip.none,
       children: [
         // Custom Painter for the Moving Notch "Distortion" effect
-        TweenAnimationBuilder<double>(
-          tween: Tween<double>(begin: alignmentX, end: alignmentX),
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-          builder: (context, value, child) {
-            return CustomPaint(
-              size: Size(width, 80),
-              painter: MovingNotchPainter(
-                alignmentX: value,
-                color: AppColors.primaryLight,
-                radius: currentRadius,
-              ),
-            );
-          },
+        Positioned.fill(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: alignmentX, end: alignmentX),
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            builder: (context, value, child) {
+              return CustomPaint(
+                painter: MovingNotchPainter(
+                  alignmentX: value,
+                  color: AppColors.primaryLight,
+                  radius: currentRadius,
+                ),
+              );
+            },
+          ),
         ),
 
-        AnimatedBottomNavigationBar(
-          icons: kNavigationDestinations.map((item) => item.icon).toList(),
+        AnimatedBottomNavigationBar.builder(
+          itemCount: kNavigationDestinations.length,
           activeIndex: selectedIndex,
           onTap: onDestinationSelected,
           gapLocation: GapLocation.none,
@@ -95,9 +97,38 @@ class CustomNavigationBar extends StatelessWidget {
           backgroundColor: Colors.transparent,
           leftCornerRadius: currentRadius,
           rightCornerRadius: currentRadius,
-          activeColor: Colors.transparent,
-          inactiveColor: AppColors.white,
           elevation: 10,
+          tabBuilder: (int index, bool isActive) {
+            if (isActive) {
+              return const SizedBox.shrink();
+            }
+
+            final item = kNavigationDestinations[index];
+            final label = item.getLabel(l10n);
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  item.icon,
+                  size: 22,
+                  color: AppColors.white,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
 
         // Moving & Rotating Diamond (Losango) Button
