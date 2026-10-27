@@ -2,46 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
-  final String title;
+  final String? title;
   final List<Widget>? actions;
 
   const CustomAppBar({
     super.key,
-    required this.title,
+    this.title,
     this.actions,
   });
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      title: Text(
-        title,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          shadows: [
-            Shadow(
-              offset: Offset(1, 3),
-              blurRadius: 2,
-              color: Colors.black26,
-            ),
-          ],
-        ),
+      centerTitle: false,
+      toolbarHeight: 68,
+      title: Image.asset(
+        'assets/images/logoSemTexto.png',
+        height: 44,
+        fit: BoxFit.contain,
       ),
-      iconTheme: const IconThemeData(color: Colors.white),
-      backgroundColor: AppColors.primary,
+      iconTheme: const IconThemeData(color: AppColors.primary),
+      backgroundColor: AppColors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      flexibleSpace: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              AppColors.primary.withValues(alpha: 0.8),
-              AppColors.primary,
-            ],
-          ),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1.5),
+        child: Container(
+          height: 1.5,
+          color: AppColors.secondary.withValues(alpha: 0.25),
         ),
       ),
       actions: actions,
@@ -49,5 +37,5 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(69.5);
 }

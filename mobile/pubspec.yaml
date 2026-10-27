@@ -38,6 +38,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   animated_bottom_navigation_bar: ^1.4.0
+  flutter_svg: ^2.0.17
   provider: ^6.1.5+1
   http: ^1.6.0
   shared_preferences: ^2.5.5
