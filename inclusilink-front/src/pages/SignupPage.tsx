@@ -3,7 +3,7 @@ import {
   Checkbox,
   Divider,
   Field,
-  GoogleButton,
+  //GoogleButton,
   LinkBtn,
   PasswordInput,
   PrimaryButton,
@@ -120,8 +120,8 @@ export const SignupPage = ({
         </PrimaryButton>
       </form>
 
-      <Divider text="ou continue com" />
-      <GoogleButton />
+      <Divider text="" />
+      {/* <GoogleButton /> */}
 
       <p className="mt-6 text-center text-sm text-muted">
         Já faz parte da InclusiLink? <LinkBtn onClick={() => go("login")}>Entre na sua conta</LinkBtn>

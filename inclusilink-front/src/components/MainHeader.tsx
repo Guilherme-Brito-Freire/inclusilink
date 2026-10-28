@@ -23,16 +23,22 @@ export const MainHeader = ({
   ];
 
   return (
-    <header className="bg-white border-b border-line sticky top-0 z-40">
-      <div className="mx-auto max-w-6xl px-6 h-20 flex items-center justify-between gap-4">
-        <Logo onClick={() => go("home")} />
-        <nav className="flex items-center gap-5 lg:gap-7 text-sm" aria-label="Principal">
+    <header className="bg-white border-b border-line sticky top-0 z-40 w-full">
+      <div className="w-full max-w-full px-8 h-20 flex items-center justify-between gap-4">
+        
+        {/* 1. Lado esquerdo: Logo (Adicionado mr-auto para afastar o centro) */}
+        <div className="flex items-center flex-shrink-0 mr-12 lg:mr-16">
+          <Logo onClick={() => go("home")} />
+        </div>
+
+        {/* 2. Centro: Links + Notificações + Entrar + Cadastre-se */}
+        <nav className="hidden md:flex items-center gap-6 lg:gap-7 text-sm" aria-label="Principal">
           {navItems.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => go(item.key)}
-              className={`hidden md:inline-flex font-semibold transition-colors cursor-pointer ${
+              className={`font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 page === item.key ? "text-brand-blue" : "text-ink hover:text-brand-blue"
               }`}
             >
@@ -40,12 +46,12 @@ export const MainHeader = ({
             </button>
           ))}
 
-          {/* Botão de Notificações com contador (igual ao app mobile) */}
+          {/* Botão de Notificações */}
           <button
             type="button"
             onClick={() => go("notificacoes")}
             aria-label="Notificações"
-            className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+            className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ml-2 ${
               page === "notificacoes"
                 ? "bg-brand-sky text-brand-blue"
                 : "text-ink hover:bg-surface hover:text-brand-blue"
@@ -60,8 +66,33 @@ export const MainHeader = ({
             )}
           </button>
 
-          <span className="hidden sm:block h-8 w-px bg-line" />
+          {/* Divisor discreto */}
+          <span className="hidden sm:block h-6 w-px bg-line opacity-60 mx-1" />
 
+          {/* Botões Entrar e Cadastre-se */}
+          {!user && (
+            <>
+              <button
+                type="button"
+                onClick={() => go("login")}
+                className="font-semibold text-brand-navy hover:text-brand-blue cursor-pointer text-sm whitespace-nowrap"
+              >
+                Entrar
+              </button>
+              
+              <button
+                type="button"
+                onClick={() => go("cadastro")}
+                className="inline-flex items-center h-10 px-4 rounded-lg bg-brand-blue hover:bg-brand-navy text-white font-semibold transition-colors cursor-pointer text-sm whitespace-nowrap"
+              >
+                Cadastre-se grátis
+              </button>
+            </>
+          )}
+        </nav>
+
+        {/* 3. Extrema direita: Apenas o Perfil isolado (com margem automática) */}
+        <div className="flex items-center flex-shrink-0 ml-auto pl-6">
           {user ? (
             <button
               type="button"
@@ -78,31 +109,16 @@ export const MainHeader = ({
               <ChevronDown className="w-4 h-4 text-brand-blue" />
             </button>
           ) : (
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => go("perfil")}
-                className="font-semibold text-brand-blue hover:underline cursor-pointer"
-              >
-                Meu Perfil
-              </button>
-              <button
-                type="button"
-                onClick={() => go("login")}
-                className="font-semibold text-brand-navy hover:text-brand-blue cursor-pointer"
-              >
-                Entrar
-              </button>
-              <button
-                type="button"
-                onClick={() => go("cadastro")}
-                className="hidden sm:inline-flex items-center h-10 px-4 rounded-lg bg-brand-blue hover:bg-brand-navy text-white font-semibold transition-colors cursor-pointer"
-              >
-                Cadastre-se grátis
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => go("perfil")}
+              className="font-semibold text-brand-blue hover:underline cursor-pointer text-sm whitespace-nowrap"
+            >
+              Meu Perfil
+            </button>
           )}
-        </nav>
+        </div>
+
       </div>
     </header>
   );
