@@ -80,7 +80,7 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
             <img
               src={IMG_HERO}
               alt="Pessoa com deficiência em reunião de trabalho com colega"
-              className="w-full h-72 object-cover rounded-3xl bg-white"
+              className="w-full h-78 object-cover rounded-3xl bg-white"
             />
             <div className="absolute -bottom-4 right-4 bg-white rounded-xl shadow-md px-4 py-3 flex items-center gap-3">
               <span className="w-9 h-9 rounded-lg bg-brand-mint text-brand-teal flex items-center justify-center">
@@ -306,7 +306,7 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
 
       {/* Footer completo */}
       <footer className="bg-white border-t border-line">
-        <div className="mx-auto max-w-6xl px-6 py-12 grid gap-10 md:grid-cols-4">
+         <div className="mx-auto max-w-6xl px-6 py-16 grid gap-y-10 gap-x-12 md:gap-x-16 lg:gap-x-24 md:grid-cols-4">
           <div>
             <Logo onClick={() => go("home")} />
             <p className="mt-4 text-xs text-muted max-w-[16rem]">

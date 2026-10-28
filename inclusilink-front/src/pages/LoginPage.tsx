@@ -3,7 +3,7 @@ import {
   Checkbox,
   Divider,
   Field,
-  GoogleButton,
+  //GoogleButton,
   LinkBtn,
   PasswordInput,
   PrimaryButton,
@@ -67,8 +67,8 @@ export const LoginPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
         <PrimaryButton type="submit">Entrar na minha conta</PrimaryButton>
       </form>
 
-      <Divider text="ou continue com" />
-      <GoogleButton />
+      <Divider text="" /> 
+      {/* <GoogleButton /> */}
 
       <p className="mt-6 text-center text-sm text-muted">Ainda não tem uma conta?</p>
       <p className="mt-3 text-center text-sm">

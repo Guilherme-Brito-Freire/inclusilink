@@ -1,4 +1,13 @@
-export const IMG_TEAM = "/images/equipe-inclusiva.jpg"; // foto das duas mulheres no escritório
-export const IMG_HERO = "/images/hero.jpg"; // foto do hero da home
-export const IMG_COMPANY = "/images/empresa.jpg"; // foto da equipe (seção para empresas)
-export const IMG_AVATAR = "/images/ana-carolina.jpg"; // avatar do perfil
+import equipeInclusiva from "../assets/equipe-inclusiva.png";
+import LOGO from "../assets/logo.png"
+import hero from "../assets/Inclusão1.jpg";
+import hero2 from "../assets/Inclusão2.jpg";
+import avatar from "../assets/foto.perfil.png"
+
+
+
+export const IMG_TEAM = equipeInclusiva;
+export const IMG_LOGO = LOGO; 
+export const IMG_HERO = hero; 
+export const IMG_COMPANY = hero2;
+export const IMG_AVATAR = avatar; 
