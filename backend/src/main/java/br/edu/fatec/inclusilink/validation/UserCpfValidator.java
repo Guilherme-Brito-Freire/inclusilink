@@ -7,11 +7,18 @@ import java.util.InputMismatchException;
 public class UserCpfValidator implements ConstraintValidator<UserCpf, String> {
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
+        if (value == null || value.isBlank()) {
+            return true;
+        }
         return isCPF(value);
     }
 
     // Function to validate CPF
     public static boolean isCPF(String CPF) {
+        if (CPF == null) {
+            return false;
+        }
+        CPF = CPF.replaceAll("[^0-9]", "");
         if (CPF.equals("00000000000") ||
                 CPF.equals("11111111111") ||
                 CPF.equals("22222222222") || CPF.equals("33333333333") ||
@@ -56,5 +63,4 @@ public class UserCpfValidator implements ConstraintValidator<UserCpf, String> {
             return(false);
         }
     }
-
 }

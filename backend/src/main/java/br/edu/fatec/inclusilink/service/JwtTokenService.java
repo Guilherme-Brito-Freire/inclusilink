@@ -16,23 +16,27 @@ import java.time.ZonedDateTime;
 @Service
 public class JwtTokenService {
 
-    @Value("${JWT_SECRET}")
+    @Value("${jwt.secret}")
     private String SECRET_KEY;
 
-    @Value("${ISSUER}")
+    @Value("${jwt.issuer}")
     private String ISSUER;
 
     public String generateToken(UserDetailsImpl user) {
         try {
             Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
+            String roleName = (user.getUser() != null && user.getUser().getRole() != null)
+                    ? user.getUser().getRole().name()
+                    : RoleName.ROLE_CUSTOMER.name();
+
             return JWT.create()
                     .withIssuer(ISSUER)
                     .withIssuedAt(creationDate())
                     .withExpiresAt(expirationDate())
                     .withSubject(user.getUsername())
-                    .withClaim("role",user.getUser().getRole().name())
+                    .withClaim("role", roleName)
                     .sign(algorithm);
-        } catch (JWTCreationException exception){
+        } catch (JWTCreationException exception) {
             throw new JWTCreationException("Error in generate token.", exception);
         }
     }
@@ -45,7 +49,7 @@ public class JwtTokenService {
                     .build()
                     .verify(token)
                     .getSubject();
-        } catch (JWTVerificationException exception){
+        } catch (JWTVerificationException exception) {
             throw new JWTVerificationException("Invalid token");
         }
     }
@@ -53,13 +57,19 @@ public class JwtTokenService {
     public RoleName getRoleFromToken(String token) {
         try {
             Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
-            return RoleName.valueOf(JWT.require(algorithm)
+            String roleStr = JWT.require(algorithm)
                     .withIssuer(ISSUER)
                     .build()
                     .verify(token)
-                    .getClaim("role").asString());
-        } catch (JWTVerificationException exception){
-            throw new JWTVerificationException("Invalid token");
+                    .getClaim("role")
+                    .asString();
+
+            if (roleStr == null) {
+                return RoleName.ROLE_CUSTOMER;
+            }
+            return RoleName.valueOf(roleStr);
+        } catch (Exception exception) {
+            return RoleName.ROLE_CUSTOMER;
         }
     }
 
@@ -70,5 +80,4 @@ public class JwtTokenService {
     private Instant expirationDate() {
         return ZonedDateTime.now(ZoneId.of("America/Sao_Paulo")).plusHours(4).toInstant();
     }
-
 }
