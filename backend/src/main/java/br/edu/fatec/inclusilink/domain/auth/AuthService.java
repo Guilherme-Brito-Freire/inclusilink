@@ -5,10 +5,12 @@ import br.edu.fatec.inclusilink.domain.auth.dto.AuthResponseDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.LoginRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.RegisterRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.UserResponseDto;
+import br.edu.fatec.inclusilink.entity.CompanyEntity;
 import br.edu.fatec.inclusilink.entity.UserEntity;
 import br.edu.fatec.inclusilink.enums.RoleName;
 import br.edu.fatec.inclusilink.exception.ConflictException;
 import br.edu.fatec.inclusilink.exception.NotFoundException;
+import br.edu.fatec.inclusilink.repository.CompanyRepository;
 import br.edu.fatec.inclusilink.repository.UserRepository;
 import br.edu.fatec.inclusilink.service.JwtTokenService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
+    private final CompanyRepository companyRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenService jwtTokenService;
 
@@ -34,14 +37,18 @@ public class AuthService {
 
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
         String token = jwtTokenService.generateToken(userDetails);
+        UserEntity user = userDetails.getUser();
+        CompanyEntity company = user.getCompany();
 
         return AuthResponseDto.builder()
                 .token(token)
                 .type("Bearer")
-                .id(userDetails.getUser().getId())
-                .username(userDetails.getUser().getUsername())
-                .email(userDetails.getUser().getEmail())
-                .role(userDetails.getUser().getRole())
+                .id(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .role(user.getRole())
+                .companyId(company != null ? company.getId() : null)
+                .companyName(company != null ? company.getName() : null)
                 .build();
     }
 
@@ -50,12 +57,19 @@ public class AuthService {
             throw new ConflictException("E-mail já cadastrado");
         }
 
+        CompanyEntity company = null;
+        if (request.getCompanyId() != null) {
+            company = companyRepository.findById(request.getCompanyId())
+                    .orElseThrow(() -> new NotFoundException("Empresa", request.getCompanyId()));
+        }
+
         UserEntity user = UserEntity.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .cpf(request.getCpf())
                 .role(request.getRole() != null ? request.getRole() : RoleName.ROLE_CUSTOMER)
+                .company(company)
                 .build();
 
         UserEntity saved = userRepository.save(user);
@@ -69,6 +83,8 @@ public class AuthService {
                 .username(saved.getUsername())
                 .email(saved.getEmail())
                 .role(saved.getRole())
+                .companyId(company != null ? company.getId() : null)
+                .companyName(company != null ? company.getName() : null)
                 .build();
     }
 
@@ -76,12 +92,16 @@ public class AuthService {
         UserEntity user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 
+        CompanyEntity company = user.getCompany();
+
         return UserResponseDto.builder()
                 .id(user.getId())
                 .username(user.getUsername())
                 .email(user.getEmail())
                 .cpf(user.getCpf())
                 .role(user.getRole())
+                .companyId(company != null ? company.getId() : null)
+                .companyName(company != null ? company.getName() : null)
                 .build();
     }
 }

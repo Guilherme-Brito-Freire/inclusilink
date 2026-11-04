@@ -4,10 +4,7 @@ import br.edu.fatec.inclusilink.enums.RoleName;
 import br.edu.fatec.inclusilink.validation.UserCpf;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 @Entity
 @Table(name = "tb_user")
@@ -39,6 +36,12 @@ public class UserEntity {
 
     @Enumerated(EnumType.STRING)
     private RoleName role;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id", nullable = true)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private CompanyEntity company;
 
     //TODO: CV + access enum
 }

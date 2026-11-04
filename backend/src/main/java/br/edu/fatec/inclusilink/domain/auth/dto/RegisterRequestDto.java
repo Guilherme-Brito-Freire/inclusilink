@@ -32,4 +32,6 @@ public class RegisterRequestDto {
     private String cpf;
 
     private RoleName role;
+
+    private Long companyId;
 }

@@ -16,4 +16,6 @@ public class UserResponseDto {
     private String email;
     private String cpf;
     private RoleName role;
+    private Long companyId;
+    private String companyName;
 }

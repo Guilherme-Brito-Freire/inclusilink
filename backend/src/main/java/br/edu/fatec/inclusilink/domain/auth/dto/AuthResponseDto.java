@@ -17,4 +17,6 @@ public class AuthResponseDto {
     private String username;
     private String email;
     private RoleName role;
+    private Long companyId;
+    private String companyName;
 }
