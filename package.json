@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "backend": "python3 run_backend.py",
+    "build:front": "python3 build.py"
   },
   "keywords": [],
   "author": "",

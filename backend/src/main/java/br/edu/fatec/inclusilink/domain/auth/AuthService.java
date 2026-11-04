@@ -7,16 +7,16 @@ import br.edu.fatec.inclusilink.domain.auth.dto.RegisterRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.UserResponseDto;
 import br.edu.fatec.inclusilink.entity.UserEntity;
 import br.edu.fatec.inclusilink.enums.RoleName;
+import br.edu.fatec.inclusilink.exception.ConflictException;
+import br.edu.fatec.inclusilink.exception.NotFoundException;
 import br.edu.fatec.inclusilink.repository.UserRepository;
 import br.edu.fatec.inclusilink.service.JwtTokenService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -47,7 +47,7 @@ public class AuthService {
 
     public AuthResponseDto register(RegisterRequestDto request) {
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado");
+            throw new ConflictException("E-mail já cadastrado");
         }
 
         UserEntity user = UserEntity.builder()
@@ -74,7 +74,7 @@ public class AuthService {
 
     public UserResponseDto getProfile(String email) {
         UserEntity user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado"));
 
         return UserResponseDto.builder()
                 .id(user.getId())
