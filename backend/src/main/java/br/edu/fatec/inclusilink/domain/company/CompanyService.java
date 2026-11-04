@@ -5,6 +5,7 @@ import br.edu.fatec.inclusilink.domain.company.dto.CompanyResponseDto;
 import br.edu.fatec.inclusilink.domain.company.dto.CompanyUserSummaryDto;
 import br.edu.fatec.inclusilink.entity.CompanyEntity;
 import br.edu.fatec.inclusilink.entity.UserEntity;
+import br.edu.fatec.inclusilink.enums.RoleName;
 import br.edu.fatec.inclusilink.exception.BadRequestException;
 import br.edu.fatec.inclusilink.exception.ConflictException;
 import br.edu.fatec.inclusilink.exception.NotFoundException;
@@ -80,10 +81,13 @@ public class CompanyService {
     public void delete(Long id) {
         CompanyEntity company = findEntityById(id);
 
-        // Desvincula usuários da empresa antes de excluí-la para integridade referencial
+        // Desvincula usuários da empresa e reverte o role antes de excluí-la
         List<UserEntity> employees = userRepository.findByCompanyId(id);
         for (UserEntity user : employees) {
             user.setCompany(null);
+            if (user.getRole() == RoleName.ROLE_COMPANY) {
+                user.setRole(RoleName.ROLE_CUSTOMER);
+            }
             userRepository.save(user);
         }
 
@@ -97,6 +101,7 @@ public class CompanyService {
                 .orElseThrow(() -> new NotFoundException("Usuário", userId));
 
         user.setCompany(company);
+        user.setRole(RoleName.ROLE_COMPANY);
         userRepository.save(user);
 
         return toResponseDto(company);
@@ -113,6 +118,9 @@ public class CompanyService {
         }
 
         user.setCompany(null);
+        if (user.getRole() == RoleName.ROLE_COMPANY) {
+            user.setRole(RoleName.ROLE_CUSTOMER);
+        }
         userRepository.save(user);
 
         return toResponseDto(company);

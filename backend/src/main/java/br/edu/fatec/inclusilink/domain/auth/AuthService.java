@@ -63,12 +63,17 @@ public class AuthService {
                     .orElseThrow(() -> new NotFoundException("Empresa", request.getCompanyId()));
         }
 
+        RoleName role = request.getRole() != null ? request.getRole() : RoleName.ROLE_CUSTOMER;
+        if (company != null) {
+            role = RoleName.ROLE_COMPANY;
+        }
+
         UserEntity user = UserEntity.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .cpf(request.getCpf())
-                .role(request.getRole() != null ? request.getRole() : RoleName.ROLE_CUSTOMER)
+                .role(role)
                 .company(company)
                 .build();
 
