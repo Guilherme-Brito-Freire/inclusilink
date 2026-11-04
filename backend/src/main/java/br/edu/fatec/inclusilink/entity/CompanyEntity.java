@@ -41,4 +41,10 @@ public class CompanyEntity {
     @EqualsAndHashCode.Exclude
     @Builder.Default
     private List<UserEntity> users = new ArrayList<>();
+
+    @OneToMany(mappedBy = "company", fetch = FetchType.LAZY)
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    @Builder.Default
+    private List<JobEntity> jobs = new ArrayList<>();
 }

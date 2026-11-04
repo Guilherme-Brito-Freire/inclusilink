@@ -43,5 +43,6 @@ public class UserEntity {
     @EqualsAndHashCode.Exclude
     private CompanyEntity company;
 
-    //TODO: CV + access enum
+    @Column(columnDefinition = "TEXT")
+    private String cv;
 }
