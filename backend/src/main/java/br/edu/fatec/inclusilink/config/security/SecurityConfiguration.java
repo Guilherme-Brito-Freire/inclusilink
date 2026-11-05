@@ -33,6 +33,8 @@ public class SecurityConfiguration {
             "/auth/**",
             "/users/**",
             "/companies/**",
+            "/posts/**",
+            "/feed/**",
             "/",
             "/index.html",
             "/favicon.svg",
