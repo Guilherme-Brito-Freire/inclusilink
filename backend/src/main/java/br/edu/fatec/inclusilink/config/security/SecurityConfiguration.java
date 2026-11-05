@@ -35,6 +35,7 @@ public class SecurityConfiguration {
             "/companies/**",
             "/posts/**",
             "/feed/**",
+            "/job-applications/**",
             "/",
             "/index.html",
             "/favicon.svg",
