@@ -8,24 +8,42 @@ export const useJobApplications = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchApplications = useCallback(async () => {
-    if (!isAuthenticated) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await HttpClient.getInstance().get<any[]>("/job-applications/my");
-      const ids = data.map((app: any) => String(app.jobId));
-      setAppliedJobIds(ids);
-    } catch {
-      // Se não houver candidaturas ou falhar, mantém vazio
-    } finally {
-      setLoading(false);
-    }
-  }, [isAuthenticated]);
+  const fetchApplications = useCallback(
+    async (signal?: AbortSignal) => {
+      if (!isAuthenticated) return;
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await HttpClient.getInstance().get<any[]>(
+          "/job-applications/my",
+          signal ? { signal } : undefined
+        );
+        if (signal?.aborted) return;
+        const ids = data.map((app: any) => String(app.jobId));
+        setAppliedJobIds(ids);
+      } catch (err: any) {
+        if (err?.name === "AbortError" || signal?.aborted) {
+          return;
+        }
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
+      }
+    },
+    [isAuthenticated]
+  );
 
   useEffect(() => {
-    fetchApplications();
-  }, [fetchApplications]);
+    if (!isAuthenticated) return;
+
+    const controller = new AbortController();
+    fetchApplications(controller.signal);
+
+    return () => {
+      controller.abort();
+    };
+  }, [fetchApplications, isAuthenticated]);
 
   const applyToJob = useCallback(
     async (jobId: string) => {

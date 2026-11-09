@@ -3,8 +3,8 @@ import { PostDataClass } from "../../domain/models/PostDataClass";
 import { CommentDataClass } from "../../domain/models/CommentDataClass";
 
 export class PostApiService {
-  public static async getAll(): Promise<any[]> {
-    return ApiClient.get<any[]>("/posts");
+  public static async getAll(options?: RequestInit): Promise<any[]> {
+    return ApiClient.get<any[]>("/posts", options);
   }
 
   public static async getById(id: number): Promise<any> {

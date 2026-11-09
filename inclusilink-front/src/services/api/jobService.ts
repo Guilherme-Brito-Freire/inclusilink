@@ -2,12 +2,12 @@ import { ApiClient } from "./apiClient";
 import { JobDataClass } from "../../domain/models/JobDataClass";
 
 export class JobApiService {
-  public static async getAll(search?: string, workModel?: string): Promise<any[]> {
+  public static async getAll(search?: string, workModel?: string, options?: RequestInit): Promise<any[]> {
     const params = new URLSearchParams();
     if (search) params.append("search", search);
     if (workModel) params.append("workModel", workModel);
     const query = params.toString() ? `?${params.toString()}` : "";
-    return ApiClient.get<any[]>(`/jobs${query}`);
+    return ApiClient.get<any[]>(`/jobs${query}`, options);
   }
 
   public static async getById(id: number): Promise<any> {

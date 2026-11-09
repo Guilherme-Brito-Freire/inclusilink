@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { PAGE_PATHS } from "../config/routes";
+import { ProtectedRoute } from "./ProtectedRoute";
 import { ExploreJobsPage } from "../pages/ExploreJobsPage";
 import { FeedPage } from "../pages/FeedPage";
 import { HomePage } from "../pages/HomePage";
@@ -13,17 +14,70 @@ import { SignupPage } from "../pages/SignupPage";
 
 export const AppRoutes = () => (
   <Routes>
+    {/* Rotas Públicas */}
     <Route path={PAGE_PATHS.home} element={<HomePage />} />
-    <Route path={PAGE_PATHS.comunidade} element={<FeedPage />} />
-    <Route path="/comunidade/:id" element={<PostDetailsPage />} />
-    <Route path={PAGE_PATHS.explorar} element={<ExploreJobsPage />} />
-    <Route path="/vagas/:id" element={<JobDetailsPage />} />
-    <Route path={PAGE_PATHS.notificacoes} element={<NotificationsPage />} />
     <Route path={PAGE_PATHS.login} element={<LoginPage />} />
     <Route path={PAGE_PATHS.cadastro} element={<SignupPage role="candidato" />} />
     <Route path={PAGE_PATHS["cadastro-empresa"]} element={<SignupPage role="empresa" />} />
-    <Route path={PAGE_PATHS.perfil} element={<ProfilePage />} />
-    <Route path={PAGE_PATHS.vaga} element={<JobFormPage />} />
+
+    {/* Rotas Protegidas - Exigem Autenticação */}
+    <Route
+      path={PAGE_PATHS.comunidade}
+      element={
+        <ProtectedRoute>
+          <FeedPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/comunidade/:id"
+      element={
+        <ProtectedRoute>
+          <PostDetailsPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path={PAGE_PATHS.explorar}
+      element={
+        <ProtectedRoute>
+          <ExploreJobsPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/vagas/:id"
+      element={
+        <ProtectedRoute>
+          <JobDetailsPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path={PAGE_PATHS.notificacoes}
+      element={
+        <ProtectedRoute>
+          <NotificationsPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path={PAGE_PATHS.perfil}
+      element={
+        <ProtectedRoute>
+          <ProfilePage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path={PAGE_PATHS.vaga}
+      element={
+        <ProtectedRoute>
+          <JobFormPage />
+        </ProtectedRoute>
+      }
+    />
+
     <Route path="*" element={<Navigate to={PAGE_PATHS.home} replace />} />
   </Routes>
 );

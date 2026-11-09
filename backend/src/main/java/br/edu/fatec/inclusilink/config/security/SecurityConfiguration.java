@@ -30,20 +30,12 @@ public class SecurityConfiguration {
     private final AuthenticationFilter authenticationFilter;
 
     public static final String[] ENDPOINTS_WITH_AUTHENTICATION_NOT_REQUIRED = {
-            "/auth/**",
-            "/users/**",
-            "/companies/**",
-            "/jobs/**",
-            "/posts/**",
-            "/feed/**",
-            "/job-applications/**",
-            "/notifications/**",
-            "/chats/**",
-            "/ws-chat/**",
-            "/populate/**",
+            "/auth/login",
+            "/auth/register",
             "/populate",
-            "/clear/**",
+            "/populate/**",
             "/clear",
+            "/clear/**",
             "/dev/**",
             "/",
             "/index.html",
@@ -62,8 +54,13 @@ public class SecurityConfiguration {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) ->
+                                response.sendError(jakarta.servlet.http.HttpServletResponse.SC_UNAUTHORIZED, "Não autorizado")))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/users").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/companies").permitAll()
                         .requestMatchers(ENDPOINTS_WITH_AUTHENTICATION_NOT_REQUIRED).permitAll()
                         .anyRequest().authenticated()
                 )

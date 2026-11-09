@@ -30,8 +30,8 @@ export class AuthService {
     return response;
   }
 
-  public static async me(): Promise<AuthResponse> {
-    return ApiClient.get<AuthResponse>("/auth/me");
+  public static async me(options?: RequestInit): Promise<AuthResponse> {
+    return ApiClient.get<AuthResponse>("/auth/me", options);
   }
 
   public static logout(): void {

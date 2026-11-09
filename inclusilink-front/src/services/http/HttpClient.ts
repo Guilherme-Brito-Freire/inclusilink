@@ -186,6 +186,10 @@ export class HttpClient {
     const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
     const url = `${this.baseUrl}${cleanEndpoint}`;
 
+    if (options.signal?.aborted) {
+      throw new DOMException("The user aborted a request.", "AbortError");
+    }
+
     let response: Response;
     try {
       response = await fetch(url, {
@@ -193,6 +197,9 @@ export class HttpClient {
         headers,
       });
     } catch (networkError: any) {
+      if (networkError?.name === "AbortError" || options.signal?.aborted) {
+        throw networkError;
+      }
       throw new HttpError(0, `Falha de conexão com o servidor: ${networkError?.message || networkError}`);
     }
 
@@ -226,33 +233,36 @@ export class HttpClient {
     return data as T;
   }
 
-  public get<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: "GET" });
+  public get<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    return this.request<T>(endpoint, { ...options, method: "GET" });
   }
 
-  public post<T>(endpoint: string, body?: unknown): Promise<T> {
+  public post<T>(endpoint: string, body?: unknown, options: RequestInit = {}): Promise<T> {
     return this.request<T>(endpoint, {
+      ...options,
       method: "POST",
       body: body ? JSON.stringify(body) : undefined,
     });
   }
 
-  public put<T>(endpoint: string, body?: unknown): Promise<T> {
+  public put<T>(endpoint: string, body?: unknown, options: RequestInit = {}): Promise<T> {
     return this.request<T>(endpoint, {
+      ...options,
       method: "PUT",
       body: body ? JSON.stringify(body) : undefined,
     });
   }
 
-  public patch<T>(endpoint: string, body?: unknown): Promise<T> {
+  public patch<T>(endpoint: string, body?: unknown, options: RequestInit = {}): Promise<T> {
     return this.request<T>(endpoint, {
+      ...options,
       method: "PATCH",
       body: body ? JSON.stringify(body) : undefined,
     });
   }
 
-  public delete<T>(endpoint: string): Promise<T> {
-    return this.request<T>(endpoint, { method: "DELETE" });
+  public delete<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    return this.request<T>(endpoint, { ...options, method: "DELETE" });
   }
 }
 

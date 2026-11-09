@@ -22,23 +22,23 @@ export class ApiClient {
     return HttpClient.getInstance().request<T>(endpoint, options);
   }
 
-  public static get<T>(endpoint: string): Promise<T> {
-    return HttpClient.getInstance().get<T>(endpoint);
+  public static get<T>(endpoint: string, options?: RequestInit): Promise<T> {
+    return HttpClient.getInstance().get<T>(endpoint, options);
   }
 
-  public static post<T>(endpoint: string, body?: unknown): Promise<T> {
-    return HttpClient.getInstance().post<T>(endpoint, body);
+  public static post<T>(endpoint: string, body?: unknown, options?: RequestInit): Promise<T> {
+    return HttpClient.getInstance().post<T>(endpoint, body, options);
   }
 
-  public static put<T>(endpoint: string, body?: unknown): Promise<T> {
-    return HttpClient.getInstance().put<T>(endpoint, body);
+  public static put<T>(endpoint: string, body?: unknown, options?: RequestInit): Promise<T> {
+    return HttpClient.getInstance().put<T>(endpoint, body, options);
   }
 
-  public static patch<T>(endpoint: string, body?: unknown): Promise<T> {
-    return HttpClient.getInstance().patch<T>(endpoint, body);
+  public static patch<T>(endpoint: string, body?: unknown, options?: RequestInit): Promise<T> {
+    return HttpClient.getInstance().patch<T>(endpoint, body, options);
   }
 
-  public static delete<T>(endpoint: string): Promise<T> {
-    return HttpClient.getInstance().delete<T>(endpoint);
+  public static delete<T>(endpoint: string, options?: RequestInit): Promise<T> {
+    return HttpClient.getInstance().delete<T>(endpoint, options);
   }
 }

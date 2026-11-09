@@ -1,4 +1,3 @@
-import { useAppState } from "../hooks/useAppState";
 import { useNavigation } from "../hooks/useNavigation";
 import { useAuth } from "../hooks/useAuth";
 import { useNotifications } from "../hooks/useNotifications";
@@ -14,12 +13,11 @@ export const MainHeader = ({
   user?: NavUser;
 }) => {
   const { page, go: navGo } = useNavigation();
-  const { unreadNotificationsCount: mockUnread } = useAppState();
-  const { unreadCount: apiUnread } = useNotifications();
   const { user: authUser, isAuthenticated } = useAuth();
+  const { unreadCount: apiUnread } = useNotifications(isAuthenticated);
   const go = goProp ?? navGo;
 
-  const displayUnread = apiUnread > 0 ? apiUnread : mockUnread;
+  const displayUnread = isAuthenticated ? apiUnread : 0;
 
   const resolvedUser: NavUser | undefined =
     userProp ??

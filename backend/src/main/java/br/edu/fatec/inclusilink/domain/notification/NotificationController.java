@@ -2,12 +2,14 @@ package br.edu.fatec.inclusilink.domain.notification;
 
 import br.edu.fatec.inclusilink.domain.notification.dto.NotificationRequestDto;
 import br.edu.fatec.inclusilink.domain.notification.dto.NotificationResponseDto;
+import br.edu.fatec.inclusilink.domain.notification.dto.UnreadCountResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -43,5 +45,36 @@ public class NotificationController {
     @Operation(summary = "Marcar notificação como lida")
     public ResponseEntity<NotificationResponseDto> markAsRead(@PathVariable Long id) {
         return ResponseEntity.ok(notificationService.markAsRead(id));
+    }
+
+    @GetMapping("/unread/count")
+    @Operation(summary = "Obter quantidade de notificações não lidas")
+    public ResponseEntity<UnreadCountResponseDto> countUnread(
+            @RequestParam(required = false) Long userId,
+            Authentication authentication
+    ) {
+        String email = authentication != null ? authentication.getName() : null;
+        long count = notificationService.countUnread(userId, email);
+        return ResponseEntity.ok(new UnreadCountResponseDto(count));
+    }
+
+    @GetMapping("/unread-count")
+    @Operation(summary = "Alias para obter quantidade de notificações não lidas")
+    public ResponseEntity<UnreadCountResponseDto> countUnreadAlias(
+            @RequestParam(required = false) Long userId,
+            Authentication authentication
+    ) {
+        return countUnread(userId, authentication);
+    }
+
+    @PatchMapping("/read-all")
+    @Operation(summary = "Marcar todas as notificações como lidas")
+    public ResponseEntity<Void> markAllAsRead(
+            @RequestParam(required = false) Long userId,
+            Authentication authentication
+    ) {
+        String email = authentication != null ? authentication.getName() : null;
+        notificationService.markAllAsRead(userId, email);
+        return ResponseEntity.noContent().build();
     }
 }

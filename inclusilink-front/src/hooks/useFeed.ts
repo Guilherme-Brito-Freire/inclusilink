@@ -9,11 +9,13 @@ export const useFeed = (autoFetch: boolean = true) => {
   const [loading, setLoading] = useState<boolean>(autoFetch);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchPosts = useCallback(async () => {
+  const fetchPosts = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await PostApiService.getAll();
+      const data = await PostApiService.getAll(signal ? { signal } : undefined);
+
+      if (signal?.aborted) return;
 
       const mappedPosts: FeedPost[] = data.map((item: any) => {
         const comments: PostComment[] = Array.isArray(item.comments)
@@ -29,7 +31,8 @@ export const useFeed = (autoFetch: boolean = true) => {
         let bannerIcon: BannerIconType = "tips";
         if (item.tag?.toLowerCase().includes("vaga")) bannerIcon = "laptop";
         else if (item.tag?.toLowerCase().includes("conquista")) bannerIcon = "award";
-        else if (item.tag?.toLowerCase().includes("curso") || item.tag?.toLowerCase().includes("estudo")) bannerIcon = "school";
+        else if (item.tag?.toLowerCase().includes("curso") || item.tag?.toLowerCase().includes("estudo"))
+          bannerIcon = "school";
 
         return {
           id: String(item.id),
@@ -41,12 +44,14 @@ export const useFeed = (autoFetch: boolean = true) => {
           content: item.description || item.content || "",
           fullDescription: item.content || item.description || "",
           location: item.location || "Brasil",
-          accessibilityFeatures: Array.isArray(item.accessibilityFeatures) && item.accessibilityFeatures.length > 0
-            ? item.accessibilityFeatures
-            : ["Acessibilidade InclusiLink"],
-          highlights: Array.isArray(item.highlights) && item.highlights.length > 0
-            ? item.highlights
-            : ["Compartilhado com a rede InclusiLink"],
+          accessibilityFeatures:
+            Array.isArray(item.accessibilityFeatures) && item.accessibilityFeatures.length > 0
+              ? item.accessibilityFeatures
+              : ["Acessibilidade InclusiLink"],
+          highlights:
+            Array.isArray(item.highlights) && item.highlights.length > 0
+              ? item.highlights
+              : ["Compartilhado com a rede InclusiLink"],
           bannerIcon,
           bannerHighlight: item.bannerHighlight || item.name || "Destaque Inclusivo",
           initialLikes: item.likes ?? 0,
@@ -57,16 +62,26 @@ export const useFeed = (autoFetch: boolean = true) => {
 
       setPosts(mappedPosts);
     } catch (err: any) {
+      if (err?.name === "AbortError" || signal?.aborted) {
+        return;
+      }
       setError(err?.message || "Não foi possível carregar as publicações.");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    if (autoFetch) {
-      fetchPosts();
-    }
+    if (!autoFetch) return;
+
+    const controller = new AbortController();
+    fetchPosts(controller.signal);
+
+    return () => {
+      controller.abort();
+    };
   }, [fetchPosts, autoFetch]);
 
   const toggleLike = useCallback(async (postId: string) => {

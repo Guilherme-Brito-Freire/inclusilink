@@ -3,8 +3,10 @@ package br.edu.fatec.inclusilink.domain.notification;
 import br.edu.fatec.inclusilink.domain.notification.dto.NotificationRequestDto;
 import br.edu.fatec.inclusilink.domain.notification.dto.NotificationResponseDto;
 import br.edu.fatec.inclusilink.entity.NotificationEntity;
+import br.edu.fatec.inclusilink.entity.UserEntity;
 import br.edu.fatec.inclusilink.exception.NotFoundException;
 import br.edu.fatec.inclusilink.repository.NotificationRepository;
+import br.edu.fatec.inclusilink.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +18,7 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
 
     @Transactional
     public NotificationResponseDto create(NotificationRequestDto request) {
@@ -53,6 +56,34 @@ public class NotificationService {
         notification.setUnread(false);
         NotificationEntity updated = notificationRepository.save(notification);
         return toDto(updated);
+    }
+
+    @Transactional(readOnly = true)
+    public long countUnread(Long userId, String email) {
+        Long targetUserId = userId;
+        if (targetUserId == null && email != null) {
+            targetUserId = userRepository.findByEmail(email)
+                    .map(UserEntity::getId)
+                    .orElse(null);
+        }
+        return notificationRepository.countUnread(targetUserId);
+    }
+
+    @Transactional
+    public void markAllAsRead(Long userId, String email) {
+        Long targetUserId = userId;
+        if (targetUserId == null && email != null) {
+            targetUserId = userRepository.findByEmail(email)
+                    .map(UserEntity::getId)
+                    .orElse(null);
+        }
+        List<NotificationEntity> list = targetUserId != null
+                ? notificationRepository.findByUserIdOrderByCreatedAtDesc(targetUserId)
+                : notificationRepository.findAll();
+        list.stream()
+                .filter(NotificationEntity::isUnread)
+                .forEach(n -> n.setUnread(false));
+        notificationRepository.saveAll(list);
     }
 
     private NotificationResponseDto toDto(NotificationEntity entity) {

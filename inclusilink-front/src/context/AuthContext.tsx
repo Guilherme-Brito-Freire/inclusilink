@@ -30,16 +30,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const fetchCurrentUser = useCallback(async () => {
+  const fetchCurrentUser = useCallback(async (signal?: AbortSignal) => {
     const currentToken = HttpClient.getInstance().getToken();
     if (!currentToken) {
-      setUser(null);
-      setIsLoading(false);
+      if (!signal?.aborted) {
+        setUser(null);
+        setIsLoading(false);
+      }
       return;
     }
 
     try {
-      const userData = await AuthService.me();
+      const userData = await AuthService.me(signal ? { signal } : undefined);
+      if (signal?.aborted) return;
       if (userData && userData.id) {
         setUser({
           id: userData.id,
@@ -50,18 +53,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           companyName: userData.companyName,
         });
       }
-    } catch {
+    } catch (err: any) {
+      if (err?.name === "AbortError" || signal?.aborted) {
+        return;
+      }
       // Se /auth/me falhar ou token expirar, limpa a sessão
       HttpClient.getInstance().clearToken();
       setUser(null);
     } finally {
-      setIsLoading(false);
+      if (!signal?.aborted) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     // Sincroniza listener de token
     const unsubscribeToken = HttpClient.getInstance().onTokenChange((newToken) => {
+      if (controller.signal.aborted) return;
       setToken(newToken);
       if (!newToken) {
         setUser(null);
@@ -70,13 +81,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Listener para redirecionar se o token expirar
     const unsubscribeExpiration = HttpClient.getInstance().onTokenExpired(() => {
+      if (controller.signal.aborted) return;
       setUser(null);
       setToken(null);
     });
 
-    fetchCurrentUser();
+    fetchCurrentUser(controller.signal);
 
     return () => {
+      controller.abort();
       unsubscribeToken();
       unsubscribeExpiration();
     };
