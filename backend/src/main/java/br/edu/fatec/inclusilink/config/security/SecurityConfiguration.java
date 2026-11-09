@@ -36,6 +36,8 @@ public class SecurityConfiguration {
             "/posts/**",
             "/feed/**",
             "/job-applications/**",
+            "/chats/**",
+            "/ws-chat/**",
             "/",
             "/index.html",
             "/favicon.svg",
