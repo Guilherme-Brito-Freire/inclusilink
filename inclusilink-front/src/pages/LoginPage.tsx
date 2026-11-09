@@ -11,14 +11,15 @@ import {
 } from "../components/ui/FormElements";
 import { MailIcon } from "../components/ui/Icons";
 import { useNavigation } from "../hooks/useNavigation";
+import { useAuth } from "../hooks/useAuth";
 import { AuthLayout } from "../layouts/AuthLayout";
 import type { Page } from "../types";
 import { UserDataClass } from "../domain/models/UserDataClass";
 import { ValidationErrorHandler, type ErrorReport } from "../domain/validation/ValidationErrorHandler";
-import { AuthService } from "../services/api/authService";
 
 export const LoginPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
   const { go: navGo } = useNavigation();
+  const { login } = useAuth();
   const go = goProp ?? navGo;
 
   const [email, setEmail] = useState("");
@@ -46,7 +47,7 @@ export const LoginPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
 
     setLoading(true);
     try {
-      await AuthService.login({ email, password });
+      await login({ email, password });
       go("perfil");
     } catch (apiErr: any) {
       if (apiErr?.status === 401 || apiErr?.status === 400) {

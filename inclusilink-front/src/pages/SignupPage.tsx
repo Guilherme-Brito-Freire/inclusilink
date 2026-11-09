@@ -12,12 +12,12 @@ import {
 import { MailIcon } from "../components/ui/Icons";
 import { AuthTabs } from "../feature/auth/AuthTabs";
 import { useNavigation } from "../hooks/useNavigation";
+import { useAuth } from "../hooks/useAuth";
 import { AuthLayout } from "../layouts/AuthLayout";
 import type { AccountRole, Page } from "../types";
 import { UserDataClass } from "../domain/models/UserDataClass";
 import { CompanyDataClass } from "../domain/models/CompanyDataClass";
 import { ValidationErrorHandler, type ErrorReport } from "../domain/validation/ValidationErrorHandler";
-import { AuthService } from "../services/api/authService";
 
 export const SignupPage = ({
   go: goProp,
@@ -27,6 +27,7 @@ export const SignupPage = ({
   role?: AccountRole;
 }) => {
   const { go: navGo } = useNavigation();
+  const { register } = useAuth();
   const go = goProp ?? navGo;
   const isCompany = role === "empresa";
 
@@ -118,7 +119,7 @@ export const SignupPage = ({
           password: password,
           role: "ROLE_CUSTOMER",
         });
-        await AuthService.register(user);
+        await register(user);
       }
       go(isCompany ? "vaga" : "perfil");
     } catch {
