@@ -1,0 +1,6 @@
+ADMIN MOCK DATA
+
+{
+  "email": "admin@inclusilink.com",
+  "password": "AdminPassword123!"
+}
