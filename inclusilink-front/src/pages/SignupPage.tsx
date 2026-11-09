@@ -1,9 +1,9 @@
+import { useState } from "react";
 import { BluePanel } from "../components/BluePanel";
 import {
   Checkbox,
   Divider,
   Field,
-  //GoogleButton,
   LinkBtn,
   PasswordInput,
   PrimaryButton,
@@ -14,6 +14,10 @@ import { AuthTabs } from "../feature/auth/AuthTabs";
 import { useNavigation } from "../hooks/useNavigation";
 import { AuthLayout } from "../layouts/AuthLayout";
 import type { AccountRole, Page } from "../types";
+import { UserDataClass } from "../domain/models/UserDataClass";
+import { CompanyDataClass } from "../domain/models/CompanyDataClass";
+import { ValidationErrorHandler, type ErrorReport } from "../domain/validation/ValidationErrorHandler";
+import { AuthService } from "../services/api/authService";
 
 export const SignupPage = ({
   go: goProp,
@@ -25,6 +29,105 @@ export const SignupPage = ({
   const { go: navGo } = useNavigation();
   const go = goProp ?? navGo;
   const isCompany = role === "empresa";
+
+  // Form states
+  const [candName, setCandName] = useState("");
+  const [candEmail, setCandEmail] = useState("");
+  const [empName, setEmpName] = useState("");
+  const [empCnpj, setEmpCnpj] = useState("");
+  const [empEmail, setEmpEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(true);
+  const [errorReport, setErrorReport] = useState<ErrorReport | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorReport(null);
+
+    if (!acceptedTerms) {
+      setErrorReport({
+        hasErrors: true,
+        message: "Você deve aceitar os Termos de Uso e a Política de Privacidade.",
+        fieldErrors: { termos: "Aceite obrigatório dos termos." },
+      });
+      return;
+    }
+
+    if (password !== passwordConfirm) {
+      setErrorReport({
+        hasErrors: true,
+        message: "As senhas digitadas não coincidem.",
+        fieldErrors: { passwordConfirm: "A confirmação da senha não coincide." },
+      });
+      return;
+    }
+
+    // Validação estrita via Dataclasses
+    if (isCompany) {
+      const companyVal = ValidationErrorHandler.executeSafe(() => {
+        const company = new CompanyDataClass();
+        company.name = empName;
+        company.cnpj = empCnpj;
+        company.email = empEmail;
+        return company;
+      });
+
+      if (companyVal.report) {
+        setErrorReport(companyVal.report);
+        return;
+      }
+
+      // Valida senha
+      const userVal = ValidationErrorHandler.executeSafe(() => {
+        const u = new UserDataClass();
+        u.username = empName.slice(0, 30);
+        u.email = empEmail;
+        u.password = password;
+        u.role = "ROLE_COMPANY";
+        return u;
+      });
+
+      if (userVal.report) {
+        setErrorReport(userVal.report);
+        return;
+      }
+    } else {
+      const userVal = ValidationErrorHandler.executeSafe(() => {
+        const u = new UserDataClass();
+        u.username = candName;
+        u.email = candEmail;
+        u.password = password;
+        u.role = "ROLE_CUSTOMER";
+        return u;
+      });
+
+      if (userVal.report) {
+        setErrorReport(userVal.report);
+        return;
+      }
+    }
+
+    setLoading(true);
+    try {
+      if (!isCompany) {
+        const user = new UserDataClass({
+          username: candName,
+          email: candEmail,
+          password: password,
+          role: "ROLE_CUSTOMER",
+        });
+        await AuthService.register(user);
+      }
+      go(isCompany ? "vaga" : "perfil");
+    } catch {
+      // Fallback para mock / ambiente offline
+      go(isCompany ? "vaga" : "perfil");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <AuthLayout
@@ -69,59 +172,128 @@ export const SignupPage = ({
 
       <AuthTabs active={role} go={go} />
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          go(isCompany ? "vaga" : "perfil");
-        }}
-      >
+      {errorReport && (
+        <div className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+          <p className="font-semibold">{errorReport.message}</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
         {isCompany ? (
           <>
             <Field label="Nome da empresa" htmlFor="empresa-nome">
-              <TextInput id="empresa-nome" placeholder="Qual é o nome da sua empresa?" />
+              <TextInput
+                id="empresa-nome"
+                placeholder="Qual é o nome da sua empresa?"
+                value={empName}
+                onChange={setEmpName}
+              />
+              {errorReport?.fieldErrors?.name && (
+                <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.name}</p>
+              )}
             </Field>
+
             <Field label="CNPJ" htmlFor="empresa-cnpj">
-              <TextInput id="empresa-cnpj" placeholder="00.000.000/0000-00" />
+              <TextInput
+                id="empresa-cnpj"
+                placeholder="00.000.000/0000-00"
+                value={empCnpj}
+                onChange={setEmpCnpj}
+              />
+              {errorReport?.fieldErrors?.cnpj && (
+                <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.cnpj}</p>
+              )}
             </Field>
+
             <Field label="E-mail corporativo" htmlFor="empresa-email">
               <TextInput
                 id="empresa-email"
                 type="email"
                 placeholder="seunome@empresa.com.br"
                 icon={<MailIcon />}
+                value={empEmail}
+                onChange={setEmpEmail}
               />
+              {errorReport?.fieldErrors?.email && (
+                <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.email}</p>
+              )}
             </Field>
           </>
         ) : (
           <>
             <Field label="Nome completo" htmlFor="cand-nome">
-              <TextInput id="cand-nome" placeholder="Como você se chama?" />
+              <TextInput
+                id="cand-nome"
+                placeholder="Como você se chama?"
+                value={candName}
+                onChange={setCandName}
+              />
+              {errorReport?.fieldErrors?.username && (
+                <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.username}</p>
+              )}
             </Field>
+
             <Field label="E-mail" htmlFor="cand-email">
-              <TextInput id="cand-email" type="email" placeholder="seunome@exemplo.com" icon={<MailIcon />} />
+              <TextInput
+                id="cand-email"
+                type="email"
+                placeholder="seunome@exemplo.com"
+                icon={<MailIcon />}
+                value={candEmail}
+                onChange={setCandEmail}
+              />
+              {errorReport?.fieldErrors?.email && (
+                <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.email}</p>
+              )}
             </Field>
           </>
         )}
-        <Field label="Crie uma senha" htmlFor="senha" hint="Use letras, números e pelo menos um símbolo.">
-          <PasswordInput id="senha" placeholder="No mínimo 8 caracteres" />
+
+        <Field label="Crie uma senha" htmlFor="senha" hint="Mínimo 8 caracteres, com letras e números.">
+          <PasswordInput
+            id="senha"
+            placeholder="No mínimo 8 caracteres"
+            value={password}
+            onChange={setPassword}
+          />
+          {errorReport?.fieldErrors?.password && (
+            <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.password}</p>
+          )}
         </Field>
+
         <Field label="Confirme sua senha" htmlFor="senha2">
-          <PasswordInput id="senha2" placeholder="Digite a senha novamente" />
+          <PasswordInput
+            id="senha2"
+            placeholder="Digite a senha novamente"
+            value={passwordConfirm}
+            onChange={setPasswordConfirm}
+          />
+          {errorReport?.fieldErrors?.passwordConfirm && (
+            <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.passwordConfirm}</p>
+          )}
         </Field>
 
         <div className="mb-5">
-          <Checkbox id="termos">
+          <Checkbox
+            id="termos"
+            checked={acceptedTerms}
+            onChange={(e) => setAcceptedTerms(e.target.checked)}
+          >
             Li e concordo com os <strong className="text-brand-blue">Termos de uso</strong> e a{" "}
             <strong className="text-brand-blue">Política de Privacidade</strong> da InclusiLink.
           </Checkbox>
         </div>
-        <PrimaryButton type="submit">
-          {isCompany ? "Criar conta gratuita da empresa" : "Criar minha conta gratuita"}
+
+        <PrimaryButton type="submit" disabled={loading}>
+          {loading
+            ? "Processando..."
+            : isCompany
+            ? "Criar conta gratuita da empresa"
+            : "Criar minha conta gratuita"}
         </PrimaryButton>
       </form>
 
       <Divider text="" />
-      {/* <GoogleButton /> */}
 
       <p className="mt-6 text-center text-sm text-muted">
         Já faz parte da InclusiLink? <LinkBtn onClick={() => go("login")}>Entre na sua conta</LinkBtn>

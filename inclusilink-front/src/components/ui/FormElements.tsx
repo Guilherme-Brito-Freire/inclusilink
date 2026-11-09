@@ -57,7 +57,17 @@ export const TextInput = ({
   </div>
 );
 
-export const PasswordInput = ({ id, placeholder }: { id: string; placeholder: string }) => {
+export const PasswordInput = ({
+  id,
+  placeholder,
+  value,
+  onChange,
+}: {
+  id: string;
+  placeholder: string;
+  value?: string;
+  onChange?: (v: string) => void;
+}) => {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
@@ -65,6 +75,8 @@ export const PasswordInput = ({ id, placeholder }: { id: string; placeholder: st
         id={id}
         type={show ? "text" : "password"}
         placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange?.(e.target.value)}
         className={`${inputBase} pr-10`}
       />
       <button
@@ -100,15 +112,20 @@ export const PrimaryButton = ({
   children,
   onClick,
   type = "button",
+  disabled,
 }: {
   children: ReactNode;
   onClick?: () => void;
   type?: "button" | "submit";
+  disabled?: boolean;
 }) => (
   <button
     type={type}
     onClick={onClick}
-    className="w-full h-11 rounded-lg bg-brand-teal hover:bg-brand-teal-dark text-white text-sm font-semibold transition-colors cursor-pointer"
+    disabled={disabled}
+    className={`w-full h-11 rounded-lg bg-brand-teal hover:bg-brand-teal-dark text-white text-sm font-semibold transition-colors cursor-pointer ${
+      disabled ? "opacity-60 cursor-not-allowed" : ""
+    }`}
   >
     {children}
   </button>
@@ -135,16 +152,22 @@ export const Checkbox = ({
   id,
   children,
   defaultChecked,
+  checked,
+  onChange,
 }: {
   id: string;
   children: ReactNode;
   defaultChecked?: boolean;
+  checked?: boolean;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }) => (
   <label htmlFor={id} className="flex items-start gap-2.5 text-xs text-muted cursor-pointer">
     <input
       id={id}
       type="checkbox"
       defaultChecked={defaultChecked}
+      checked={checked}
+      onChange={onChange}
       className="mt-0.5 w-4 h-4 rounded border-line accent-brand-blue cursor-pointer"
     />
     <span>{children}</span>

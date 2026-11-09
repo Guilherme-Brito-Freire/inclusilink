@@ -32,6 +32,21 @@ public class JobEntity {
     @Column(name = "disability_type")
     private String disabilityType;
 
+    @Column(name = "work_model")
+    private String workModel;
+
+    @Column(name = "salary_range")
+    private String salaryRange;
+
+    private String address;
+
+    private Double latitude;
+
+    private Double longitude;
+
+    @Column(name = "full_description", columnDefinition = "TEXT")
+    private String fullDescription;
+
     @Column(name = "start_date")
     private LocalDate startDate;
 
@@ -39,6 +54,24 @@ public class JobEntity {
     private LocalDate expirationDate;
 
     private String location;
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "tb_job_requirements", joinColumns = @JoinColumn(name = "job_id"))
+    @Column(name = "requirement")
+    @Builder.Default
+    private List<String> requirements = new ArrayList<>();
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "tb_job_benefits", joinColumns = @JoinColumn(name = "job_id"))
+    @Column(name = "benefit")
+    @Builder.Default
+    private List<String> benefits = new ArrayList<>();
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "tb_job_accessibility_badges", joinColumns = @JoinColumn(name = "job_id"))
+    @Column(name = "badge")
+    @Builder.Default
+    private List<String> accessibilityBadges = new ArrayList<>();
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "company_id", nullable = false)

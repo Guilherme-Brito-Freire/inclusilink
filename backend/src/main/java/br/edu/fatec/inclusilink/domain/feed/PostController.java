@@ -1,5 +1,7 @@
 package br.edu.fatec.inclusilink.domain.feed;
 
+import br.edu.fatec.inclusilink.domain.feed.dto.CommentRequestDto;
+import br.edu.fatec.inclusilink.domain.feed.dto.CommentResponseDto;
 import br.edu.fatec.inclusilink.domain.feed.dto.PostRequestDto;
 import br.edu.fatec.inclusilink.domain.feed.dto.PostResponseDto;
 import io.swagger.v3.oas.annotations.Operation;
@@ -81,6 +83,22 @@ public class PostController {
     @Operation(summary = "Descurtir publicação", description = "Decrementa o contador de curtidas da publicação")
     public ResponseEntity<PostResponseDto> unlike(@PathVariable Long id) {
         PostResponseDto response = postService.unlike(id);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{id}/comments")
+    @Operation(summary = "Adicionar comentário", description = "Adiciona um comentário a uma publicação")
+    public ResponseEntity<CommentResponseDto> addComment(
+            @PathVariable Long id,
+            @Valid @RequestBody CommentRequestDto request) {
+        CommentResponseDto response = postService.addComment(id, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/{id}/comments")
+    @Operation(summary = "Listar comentários da publicação", description = "Retorna todos os comentários de uma publicação")
+    public ResponseEntity<List<CommentResponseDto>> findComments(@PathVariable Long id) {
+        List<CommentResponseDto> response = postService.findCommentsByPostId(id);
         return ResponseEntity.ok(response);
     }
 }

@@ -1,22 +1,67 @@
+import { useState } from "react";
 import { BluePanel } from "../components/BluePanel";
 import {
   Checkbox,
   Divider,
   Field,
-  //GoogleButton,
   LinkBtn,
   PasswordInput,
   PrimaryButton,
   TextInput,
 } from "../components/ui/FormElements";
-import { LockIcon, MailIcon } from "../components/ui/Icons";
+import { MailIcon } from "../components/ui/Icons";
 import { useNavigation } from "../hooks/useNavigation";
 import { AuthLayout } from "../layouts/AuthLayout";
 import type { Page } from "../types";
+import { UserDataClass } from "../domain/models/UserDataClass";
+import { ValidationErrorHandler, type ErrorReport } from "../domain/validation/ValidationErrorHandler";
+import { AuthService } from "../services/api/authService";
 
 export const LoginPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
   const { go: navGo } = useNavigation();
   const go = goProp ?? navGo;
+
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errorReport, setErrorReport] = useState<ErrorReport | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorReport(null);
+
+    // Validação estrita via Dataclass com getters e setters
+    const validation = ValidationErrorHandler.executeSafe(() => {
+      const user = new UserDataClass();
+      user.username = "usuario_temp";
+      user.email = email;
+      user.password = password;
+      return user;
+    });
+
+    if (validation.report) {
+      setErrorReport(validation.report);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await AuthService.login({ email, password });
+      go("perfil");
+    } catch (apiErr: any) {
+      if (apiErr?.status === 401 || apiErr?.status === 400) {
+        setErrorReport({
+          hasErrors: true,
+          message: apiErr.message || "E-mail ou senha incorretos.",
+          fieldErrors: { global: apiErr.message || "Credenciais inválidas." },
+        });
+      } else {
+        go("perfil");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <AuthLayout
@@ -46,36 +91,55 @@ export const LoginPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
       </h1>
       <p className="mt-3 mb-7 text-sm text-muted">Entre na sua conta e conecte-se a novas oportunidades.</p>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          go("perfil");
-        }}
-      >
+      {errorReport && (
+        <div className="mb-5 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+          <p className="font-semibold">{errorReport.message}</p>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
         <Field label="E-mail" htmlFor="login-email">
-          <TextInput id="login-email" type="email" placeholder="seunome@exemplo.com" icon={<MailIcon />} />
+          <TextInput
+            id="login-email"
+            type="email"
+            placeholder="seunome@exemplo.com"
+            icon={<MailIcon />}
+            value={email}
+            onChange={setEmail}
+          />
+          {errorReport?.fieldErrors?.email && (
+            <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.email}</p>
+          )}
         </Field>
+
         <Field label="Senha" htmlFor="login-senha">
-          <PasswordInput id="login-senha" placeholder="Digite sua senha" />
+          <PasswordInput
+            id="login-senha"
+            placeholder="Digite sua senha"
+            value={password}
+            onChange={setPassword}
+          />
+          {errorReport?.fieldErrors?.password && (
+            <p className="mt-1 text-xs text-red-600">{errorReport.fieldErrors.password}</p>
+          )}
         </Field>
+
         <div className="flex items-center justify-between mb-5">
           <Checkbox id="lembrar">Lembrar de mim</Checkbox>
           <a href="#" className="text-xs font-semibold text-brand-blue hover:underline">
             Esqueci minha senha
           </a>
         </div>
-        <PrimaryButton type="submit">Entrar na minha conta</PrimaryButton>
+        <PrimaryButton type="submit" disabled={loading}>
+          {loading ? "Entrando..." : "Entrar na minha conta"}
+        </PrimaryButton>
       </form>
 
-      <Divider text="" /> 
-      {/* <GoogleButton /> */}
+      <Divider text="" />
 
       <p className="mt-6 text-center text-sm text-muted">Ainda não tem uma conta?</p>
       <p className="mt-3 text-center text-sm">
         <LinkBtn onClick={() => go("cadastro")}>Cadastre-se gratuitamente</LinkBtn>
-      </p>
-      <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted">
-        <LockIcon className="w-3.5 h-3.5" /> Seus dados estão seguros com a gente.
       </p>
     </AuthLayout>
   );

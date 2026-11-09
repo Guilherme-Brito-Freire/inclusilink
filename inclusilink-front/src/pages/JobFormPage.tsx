@@ -24,6 +24,9 @@ import { DEFAULT_USER_LOCATION } from "../services/locationService";
 import { inputBase } from "../styles/formStyles";
 import type { Page } from "../types";
 import { fmtDate } from "../utils/date";
+import { JobDataClass } from "../domain/models/JobDataClass";
+import { ValidationErrorHandler, type ErrorReport } from "../domain/validation/ValidationErrorHandler";
+import { JobApiService } from "../services/api/jobService";
 
 export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
   const { go: navGo } = useNavigation();
@@ -42,6 +45,7 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
   const [start, setStart] = useState("2026-10-28");
   const [end, setEnd] = useState("2026-11-28");
   const [confirmed, setConfirmed] = useState(true);
+  const [errorReport, setErrorReport] = useState<ErrorReport | null>(null);
 
   const selectCls = `${inputBase} appearance-none pr-10 cursor-pointer`;
 
@@ -53,10 +57,52 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
       .slice(0, 2)
       .toUpperCase() || "VC";
 
-  const handlePublish = (e: React.FormEvent) => {
+  const handlePublish = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirmed) return;
-    addJob({
+    setErrorReport(null);
+
+    // Validação estrita via JobDataClass
+    const validation = ValidationErrorHandler.executeSafe(() => {
+      const job = new JobDataClass();
+      job.name = title;
+      job.type = type;
+      job.disabilityType = disability;
+      job.workModel = mode;
+      job.salaryRange = "A combinar • " + type;
+      job.location = place;
+      job.address = place.includes(",") ? place : `${place}, São Paulo, SP`;
+      job.fullDescription = description;
+      job.startDate = start;
+      job.expirationDate = end;
+      job.companyId = 1; // ID da empresa atual
+      job.requirements = [
+        `Modalidade ${mode} (${type})`,
+        "Compromisso com ambiente colaborativo e inclusivo",
+      ];
+      job.benefits = [
+        "Adaptações personalizadas no processo seletivo e no trabalho",
+        "Pacote completo de benefícios compatível com o mercado",
+      ];
+      job.accessibilityBadges = [disability, "Acesso sem Degraus", "Processo Seletivo Acessível"];
+      return job;
+    });
+
+    if (validation.report) {
+      setErrorReport(validation.report);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (!confirmed) {
+      setErrorReport({
+        hasErrors: true,
+        message: "Por favor, confirme as diretrizes de acessibilidade antes de publicar.",
+        fieldErrors: { confirmed: "Confirmação obrigatória." },
+      });
+      return;
+    }
+
+    const jobItem = {
       id: `job_${Date.now()}`,
       co: initials,
       company: company || "Viva Conecta",
@@ -81,7 +127,15 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
         lat: DEFAULT_USER_LOCATION.lat + 0.008,
         lng: DEFAULT_USER_LOCATION.lng - 0.006,
       },
-    });
+    };
+
+    addJob(jobItem);
+
+    // Tenta sincronizar com o backend
+    if (validation.result) {
+      JobApiService.create(validation.result).catch(() => {});
+    }
+
     go("explorar");
   };
 
@@ -95,6 +149,13 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
       />
 
       <main className="flex-1 mx-auto w-full max-w-6xl px-6 py-8">
+        {errorReport && (
+          <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+            <p className="font-bold text-base mb-1">Não foi possível publicar a vaga:</p>
+            <p>{errorReport.message}</p>
+          </div>
+        )}
+
         <form
           onSubmit={handlePublish}
           className="grid lg:grid-cols-[1fr_300px] gap-6 items-start"

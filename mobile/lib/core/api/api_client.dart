@@ -1,0 +1,101 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'api_config.dart';
+import 'api_exception.dart';
+
+class ApiClient {
+  static const String _tokenKey = 'inclusilink_mobile_token';
+
+  static Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_tokenKey);
+  }
+
+  static Future<void> setToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, token);
+  }
+
+  static Future<void> removeToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+  }
+
+  static Future<dynamic> request({
+    required String endpoint,
+    required String method,
+    dynamic body,
+  }) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}$endpoint');
+    final token = await getToken();
+
+    final headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+
+    http.Response response;
+    final encodedBody = body != null ? jsonEncode(body) : null;
+
+    try {
+      switch (method.toUpperCase()) {
+        case 'GET':
+          response = await http.get(url, headers: headers).timeout(ApiConfig.timeout);
+          break;
+        case 'POST':
+          response = await http.post(url, headers: headers, body: encodedBody).timeout(ApiConfig.timeout);
+          break;
+        case 'PUT':
+          response = await http.put(url, headers: headers, body: encodedBody).timeout(ApiConfig.timeout);
+          break;
+        case 'PATCH':
+          response = await http.patch(url, headers: headers, body: encodedBody).timeout(ApiConfig.timeout);
+          break;
+        case 'DELETE':
+          response = await http.delete(url, headers: headers).timeout(ApiConfig.timeout);
+          break;
+        default:
+          throw ArgumentError('Método HTTP não suportado: $method');
+      }
+    } catch (e) {
+      if (e is ApiException) rethrow;
+      throw ApiException(
+        statusCode: 0,
+        message: 'Falha de conexão com o servidor: $e',
+      );
+    }
+
+    if (response.statusCode == 204) return null;
+
+    dynamic responseData;
+    if (response.body.isNotEmpty) {
+      try {
+        responseData = jsonDecode(response.body);
+      } catch (_) {
+        responseData = response.body;
+      }
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      String msg = 'Erro ${response.statusCode}';
+      if (responseData is Map && responseData['message'] != null) {
+        msg = responseData['message'].toString();
+      }
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: msg,
+        data: responseData,
+      );
+    }
+
+    return responseData;
+  }
+
+  static Future<dynamic> get(String endpoint) => request(endpoint: endpoint, method: 'GET');
+  static Future<dynamic> post(String endpoint, [dynamic body]) => request(endpoint: endpoint, method: 'POST', body: body);
+  static Future<dynamic> put(String endpoint, [dynamic body]) => request(endpoint: endpoint, method: 'PUT', body: body);
+  static Future<dynamic> patch(String endpoint, [dynamic body]) => request(endpoint: endpoint, method: 'PATCH', body: body);
+  static Future<dynamic> delete(String endpoint) => request(endpoint: endpoint, method: 'DELETE');
+}
