@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/api/notification_api_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_button.dart';
+import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
+import 'package:inclusilink_mobile/core/widgets/skeletons/shimmer_skeletons.dart';
 import 'package:inclusilink_mobile/features/data/mocks/notifications_mock.dart';
 import 'package:inclusilink_mobile/features/data/models/notification_item_model.dart';
 
@@ -16,8 +19,44 @@ class _NotificationsPageState extends State<NotificationsPage>
   @override
   bool get wantKeepAlive => true;
 
-  late final List<NotificationItemModel> _notifications =
-      List<NotificationItemModel>.from(kMockNotifications);
+  List<NotificationItemModel> _notifications = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotifications();
+  }
+
+  Future<void> _loadNotifications() async {
+    try {
+      final rawNotifs = await NotificationApiService.getNotifications();
+      await NotificationApiService.getUnreadCount();
+
+      if (!mounted) return;
+
+      if (rawNotifs.isNotEmpty) {
+        setState(() {
+          _notifications = rawNotifs
+              .map((item) => NotificationItemModel.fromJson(item as Map<String, dynamic>))
+              .toList();
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _notifications = List<NotificationItemModel>.from(kMockNotifications);
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _notifications = List<NotificationItemModel>.from(kMockNotifications);
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   void _simulateNewNotification() {
     final newItem = NotificationItemModel(
@@ -35,6 +74,8 @@ class _NotificationsPageState extends State<NotificationsPage>
       _notifications.insert(0, newItem);
     });
 
+    NotificationApiService.unreadCountNotifier.value += 1;
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Nova notificação simulada recebida!'),
@@ -44,19 +85,35 @@ class _NotificationsPageState extends State<NotificationsPage>
     );
   }
 
-  void _markAllAsRead() {
+  Future<void> _markAllAsRead() async {
     setState(() {
       for (int i = 0; i < _notifications.length; i++) {
         _notifications[i] = _notifications[i].copyWith(isUnread: false);
       }
     });
+
+    try {
+      await NotificationApiService.markAllAsRead();
+    } catch (_) {}
   }
 
-  void _toggleRead(int index) {
+  Future<void> _toggleRead(int index) async {
+    final current = _notifications[index];
+    final newStatus = !current.isUnread;
+
     setState(() {
-      final current = _notifications[index];
-      _notifications[index] = current.copyWith(isUnread: !current.isUnread);
+      _notifications[index] = current.copyWith(isUnread: newStatus);
     });
+
+    final intId = int.tryParse(current.id);
+    if (intId != null && intId > 0 && !newStatus) {
+      try {
+        await NotificationApiService.markAsRead(intId);
+      } catch (_) {}
+    } else {
+      NotificationApiService.unreadCountNotifier.value =
+          _notifications.where((n) => n.isUnread).length;
+    }
   }
 
   @override
@@ -134,132 +191,160 @@ class _NotificationsPageState extends State<NotificationsPage>
 
         // Lista de notificações
         Expanded(
-          child: ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
-            itemCount: _notifications.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final item = _notifications[index];
-              return Container(
-                decoration: BoxDecoration(
-                  color: item.isUnread
-                      ? AppColors.white
-                      : AppColors.white.withValues(alpha: 0.8),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: item.isUnread
-                        ? AppColors.secondary.withValues(alpha: 0.5)
-                        : AppColors.primary.withValues(alpha: 0.1),
-                    width: item.isUnread ? 1.3 : 1.0,
-                  ),
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(6),
-                    onTap: () => _toggleRead(index),
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: item.isUnread
-                                  ? AppColors.secondary.withValues(alpha: 0.15)
-                                  : AppColors.primary.withValues(alpha: 0.08),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Icon(
-                              item.icon,
-                              color: item.isUnread
-                                  ? AppColors.secondary
-                                  : AppColors.primary,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 6,
-                                        vertical: 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: AppColors.primary
-                                            .withValues(alpha: 0.08),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        item.category,
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.primary,
-                                        ),
-                                      ),
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      item.timeAgo,
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        color: AppColors.grey,
-                                      ),
-                                    ),
-                                    if (item.isUnread) ...[
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: const BoxDecoration(
-                                          color: AppColors.secondary,
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  item.title,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: item.isUnread
-                                        ? FontWeight.bold
-                                        : FontWeight.w600,
-                                    color: AppColors.black,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  item.message,
-                                  style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppColors.black87,
-                                    height: 1.35,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: _loadNotifications,
+            child: _isLoading
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
                     ),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
+                    children: const [
+                      Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: InclusiSpinner(size: InclusiSpinnerSize.md),
+                        ),
+                      ),
+                      NotificationSkeleton(),
+                      NotificationSkeleton(),
+                      NotificationSkeleton(),
+                      NotificationSkeleton(),
+                    ],
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
+                    itemCount: _notifications.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final item = _notifications[index];
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: item.isUnread
+                              ? AppColors.white
+                              : AppColors.white.withValues(alpha: 0.8),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: item.isUnread
+                                ? AppColors.secondary.withValues(alpha: 0.5)
+                                : AppColors.primary.withValues(alpha: 0.1),
+                            width: item.isUnread ? 1.3 : 1.0,
+                          ),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: () => _toggleRead(index),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      color: item.isUnread
+                                          ? AppColors.secondary
+                                              .withValues(alpha: 0.15)
+                                          : AppColors.primary
+                                              .withValues(alpha: 0.08),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Icon(
+                                      item.icon,
+                                      color: item.isUnread
+                                          ? AppColors.secondary
+                                          : AppColors.grey,
+                                      size: 22,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 6,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primary
+                                                    .withValues(alpha: 0.08),
+                                                borderRadius:
+                                                    BorderRadius.circular(3),
+                                              ),
+                                              child: Text(
+                                                item.category,
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: AppColors.primary,
+                                                ),
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            Text(
+                                              item.timeAgo,
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: AppColors.grey,
+                                              ),
+                                            ),
+                                            if (item.isUnread) ...[
+                                              const SizedBox(width: 6),
+                                              Container(
+                                                width: 8,
+                                                height: 8,
+                                                decoration: const BoxDecoration(
+                                                  color: AppColors.secondary,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          item.title,
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: item.isUnread
+                                                ? FontWeight.bold
+                                                : FontWeight.w600,
+                                            color: AppColors.black,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          item.message,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            color: AppColors.black87,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                ),
-              );
-            },
           ),
         ),
       ],

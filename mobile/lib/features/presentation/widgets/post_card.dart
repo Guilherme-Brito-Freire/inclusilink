@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/api/feed_api_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/animated_like_button.dart';
 import 'package:inclusilink_mobile/features/data/models/feed_post_model.dart';
@@ -312,6 +313,16 @@ class _PostCardState extends State<PostCard> {
                 AnimatedLikeButton(
                   initialIsLiked: post.isLiked,
                   initialLikeCount: post.initialLikes,
+                  onChanged: (isLiked) {
+                    final intId = int.tryParse(post.id);
+                    if (intId != null && intId > 0) {
+                      if (isLiked) {
+                        FeedApiService.likePost(intId).catchError((_) {});
+                      } else {
+                        FeedApiService.unlikePost(intId).catchError((_) {});
+                      }
+                    }
+                  },
                 ),
                 const SizedBox(width: 22),
                 InkWell(

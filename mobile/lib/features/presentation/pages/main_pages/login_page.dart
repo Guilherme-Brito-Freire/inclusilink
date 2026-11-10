@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/api/auth_service.dart';
+import '../../../../core/domain/models/user_data_class.dart';
+import '../../../../core/domain/validation/validation_error_handler.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/custom_text_field.dart';
-import '../../../../core/domain/models/user_data_class.dart';
-import '../../../../core/domain/validation/validation_error_handler.dart';
-import '../../../../core/api/auth_service.dart';
+import '../../../../core/widgets/inclusi_spinner.dart';
 import '../home_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -67,10 +69,18 @@ class _LoginPageState extends State<LoginPage> {
         );
       }
     } catch (apiErr) {
-      // Fallback para desenvolvimento offline / mock
       if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const HomePage()),
+        final msg = apiErr is ApiException
+            ? apiErr.message
+            : 'Erro ao autenticar. Verifique suas credenciais.';
+        setState(() {
+          _fieldErrorMessage = msg;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: Colors.red.shade700,
+          ),
         );
       }
     } finally {
@@ -175,7 +185,7 @@ class _LoginPageState extends State<LoginPage> {
 
                 // Botão de login
                 _isLoading
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const Center(child: InclusiSpinner(size: InclusiSpinnerSize.sm))
                     : CustomButton(
                         text: 'Entrar na minha conta',
                         onPressed: _handleLogin,

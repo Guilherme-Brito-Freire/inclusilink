@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 abstract class AppColors {
   // Paleta 1 – Azul e Verde (Principal)
+  static const Color brandNavy = Color(0xFF0B2A5B);    // #0B2A5B
   static const Color primary = Color(0xFF0D47A1);      // #0D47A1
   static const Color secondary = Color(0xFF14B8A6);    // #14B8A6
   static const Color primaryLight = Color(0xFF14B8A6); // #14B8A6

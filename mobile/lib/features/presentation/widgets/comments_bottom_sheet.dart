@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/api/feed_api_service.dart';
+import 'package:inclusilink_mobile/core/domain/models/comment_data_class.dart';
+import 'package:inclusilink_mobile/core/domain/validation/validation_error_handler.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/features/data/models/feed_post_model.dart';
 
@@ -45,21 +48,35 @@ class _CommentsBottomSheetState extends State<CommentsBottomSheet> {
     super.dispose();
   }
 
-  void _submitComment() {
+  void _submitComment() async {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
 
-    final newComment = PostCommentModel(
-      authorName: 'Você',
-      authorRole: 'Membro InclusiLink',
-      timeAgo: 'agora',
-      text: text,
-    );
+    try {
+      final commentData = CommentDataClass(
+        authorName: 'Você',
+        text: text,
+      );
 
-    widget.onCommentAdded(newComment);
-    setState(() {
+      final newComment = PostCommentModel(
+        authorName: commentData.authorName,
+        authorRole: 'Membro InclusiLink',
+        timeAgo: 'agora',
+        text: commentData.text,
+      );
+
+      widget.onCommentAdded(newComment);
       _controller.clear();
-    });
+
+      final intId = int.tryParse(widget.post.id);
+      if (intId != null && intId > 0) {
+        await FeedApiService.addComment(intId, commentData);
+      }
+    } catch (err) {
+      if (mounted) {
+        ValidationErrorHandler.showSnackBar(context, err);
+      }
+    }
   }
 
   @override

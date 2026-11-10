@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/api/feed_api_service.dart';
+import 'package:inclusilink_mobile/core/domain/models/post_data_class.dart';
+import 'package:inclusilink_mobile/core/domain/validation/validation_error_handler.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
+import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
 import 'package:inclusilink_mobile/features/data/models/feed_post_model.dart';
 
 class CreatePostBottomSheet extends StatefulWidget {
@@ -33,6 +37,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet> {
   final _contentController = TextEditingController();
   final _highlightController = TextEditingController();
   String _selectedTag = 'Conquista';
+  bool _isSubmitting = false;
 
   static const List<String> _tags = [
     'Conquista',
@@ -49,29 +54,59 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet> {
     super.dispose();
   }
 
-  void _submit() {
+  void _submit() async {
     final title = _titleController.text.trim();
     final content = _contentController.text.trim();
     final highlight = _highlightController.text.trim();
 
-    if (title.isEmpty || content.isEmpty) return;
+    try {
+      final postData = PostDataClass(
+        name: title,
+        content: content,
+        description: content,
+        tag: _selectedTag,
+        bannerHighlight: highlight.isNotEmpty ? highlight : title,
+        location: 'Brasil • Remoto',
+      );
 
-    final newPost = FeedPostModel(
-      id: 'post_${DateTime.now().millisecondsSinceEpoch}',
-      authorName: 'Você',
-      authorRole: 'Membro InclusiLink',
-      timeAgo: 'agora',
-      tag: _selectedTag,
-      title: title,
-      content: content,
-      bannerIcon: Icons.campaign_rounded,
-      bannerHighlight: highlight.isNotEmpty ? highlight : title,
-      initialLikes: 0,
-      comments: const [],
-    );
+      setState(() => _isSubmitting = true);
 
-    widget.onPostCreated(newPost);
-    Navigator.of(context).pop();
+      Map<String, dynamic> response = {};
+      try {
+        response = await FeedApiService.createPost(postData);
+      } catch (_) {
+        // Fallback local se rede indisponível
+      }
+
+      final newPost = response.isNotEmpty
+          ? FeedPostModel.fromJson(response)
+          : FeedPostModel(
+              id: 'post_${DateTime.now().millisecondsSinceEpoch}',
+              authorName: 'Você',
+              authorRole: 'Membro InclusiLink',
+              timeAgo: 'agora',
+              tag: _selectedTag,
+              title: title,
+              content: content,
+              bannerIcon: Icons.campaign_rounded,
+              bannerHighlight: highlight.isNotEmpty ? highlight : title,
+              initialLikes: 0,
+              comments: const [],
+            );
+
+      widget.onPostCreated(newPost);
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } catch (err) {
+      if (mounted) {
+        ValidationErrorHandler.showSnackBar(context, err);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   @override
@@ -171,22 +206,29 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-              icon: const Icon(Icons.check_rounded),
-              label: const Text(
-                'Publicar',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-            ),
+            _isSubmitting
+                ? const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: InclusiSpinner(size: InclusiSpinnerSize.sm),
+                    ),
+                  )
+                : ElevatedButton.icon(
+                    onPressed: _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                    ),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text(
+                      'Publicar',
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                  ),
           ],
         ),
       ),

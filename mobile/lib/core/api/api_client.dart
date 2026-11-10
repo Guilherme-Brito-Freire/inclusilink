@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api_config.dart';
@@ -6,6 +7,9 @@ import 'api_exception.dart';
 
 class ApiClient {
   static const String _tokenKey = 'inclusilink_mobile_token';
+
+  /// Callback global disparado quando o token expira ou o backend retorna 401
+  static VoidCallback? onTokenExpired;
 
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -22,6 +26,24 @@ class ApiClient {
     await prefs.remove(_tokenKey);
   }
 
+  /// Verifica se o token JWT está expirado a partir da claim 'exp'
+  static bool isTokenExpired([String? token]) {
+    if (token == null || token.isEmpty) return true;
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return true;
+      final payloadNormalized = base64Url.normalize(parts[1]);
+      final payloadString = utf8.decode(base64Url.decode(payloadNormalized));
+      final Map<String, dynamic> payload = jsonDecode(payloadString);
+      if (payload['exp'] == null) return false;
+      final expSeconds = payload['exp'] as int;
+      final expDate = DateTime.fromMillisecondsSinceEpoch(expSeconds * 1000);
+      return DateTime.now().isAfter(expDate);
+    } catch (_) {
+      return true;
+    }
+  }
+
   static Future<dynamic> request({
     required String endpoint,
     required String method,
@@ -29,6 +51,16 @@ class ApiClient {
   }) async {
     final url = Uri.parse('${ApiConfig.baseUrl}$endpoint');
     final token = await getToken();
+
+    // Verificação proativa de expiração de token
+    if (token != null && isTokenExpired(token)) {
+      await removeToken();
+      onTokenExpired?.call();
+      throw ApiException(
+        statusCode: 401,
+        message: 'Sessão expirada. Faça login novamente.',
+      );
+    }
 
     final headers = {
       'Content-Type': 'application/json',
@@ -64,6 +96,16 @@ class ApiClient {
       throw ApiException(
         statusCode: 0,
         message: 'Falha de conexão com o servidor: $e',
+      );
+    }
+
+    // Interceptação reativa de token expirado ou inválido (401)
+    if (response.statusCode == 401) {
+      await removeToken();
+      onTokenExpired?.call();
+      throw ApiException(
+        statusCode: 401,
+        message: 'Sessão expirada ou não autorizada. Faça login novamente.',
       );
     }
 

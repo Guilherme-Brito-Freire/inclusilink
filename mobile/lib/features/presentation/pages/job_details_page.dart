@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
+import 'package:inclusilink_mobile/core/api/job_application_api_service.dart';
 import 'package:inclusilink_mobile/core/services/location_distance_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_app_bar.dart';
@@ -720,19 +721,29 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    setState(() {
-                      _hasApplied = true;
-                    });
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Candidatura enviada para ${job.companyName}!',
-                        ),
-                        backgroundColor: AppColors.primary,
-                      ),
-                    );
-                  },
+                  onPressed: _hasApplied
+                      ? null
+                      : () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          final intJobId = int.tryParse(job.id);
+                          if (intJobId != null && intJobId > 0) {
+                            try {
+                              await JobApplicationApiService.applyToJob(intJobId);
+                            } catch (_) {}
+                          }
+                          if (!mounted) return;
+                          setState(() {
+                            _hasApplied = true;
+                          });
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Candidatura enviada para ${job.companyName}!',
+                              ),
+                              backgroundColor: AppColors.primary,
+                            ),
+                          );
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor:
                         _hasApplied ? AppColors.secondary : AppColors.primary,

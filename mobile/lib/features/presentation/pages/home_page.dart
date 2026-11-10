@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/api/notification_api_service.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_navigation_bar.dart';
 import 'package:inclusilink_mobile/core/widgets/home_app_bar.dart';
 import 'package:inclusilink_mobile/features/presentation/controllers/navigation_controller.dart';
@@ -31,6 +32,11 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _pageController = PageController(initialPage: _navigationController.selectedIndex);
     _navigationController.addListener(_onNavigationChanged);
+    _fetchUnreadCount();
+  }
+
+  void _fetchUnreadCount() {
+    NotificationApiService.getUnreadCount();
   }
 
   void _onNavigationChanged() async {
@@ -72,10 +78,16 @@ class _HomePageState extends State<HomePage> {
             },
             children: _pages,
           ),
-          bottomNavigationBar: CustomNavigationBar(
-            selectedIndex: selectedIndex,
-            onDestinationSelected: (index) {
-              _navigationController.setSelectedIndex(index);
+          bottomNavigationBar: ValueListenableBuilder<int>(
+            valueListenable: NotificationApiService.unreadCountNotifier,
+            builder: (context, unreadCount, _) {
+              return CustomNavigationBar(
+                selectedIndex: selectedIndex,
+                unreadNotificationsCount: unreadCount,
+                onDestinationSelected: (index) {
+                  _navigationController.setSelectedIndex(index);
+                },
+              );
             },
           ),
         );

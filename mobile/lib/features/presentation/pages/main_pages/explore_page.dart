@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/api/job_api_service.dart';
 import 'package:inclusilink_mobile/core/services/location_distance_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
+import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
+import 'package:inclusilink_mobile/core/widgets/skeletons/shimmer_skeletons.dart';
 import 'package:inclusilink_mobile/features/data/mocks/job_opportunities_mock.dart';
+import 'package:inclusilink_mobile/features/data/models/job_opportunity_model.dart';
 import 'package:inclusilink_mobile/features/presentation/pages/job_details_page.dart';
 import 'package:inclusilink_mobile/features/presentation/widgets/job_list_tile.dart';
 import 'package:latlong2/latlong.dart';
@@ -18,8 +22,12 @@ class _ExplorePageState extends State<ExplorePage>
   @override
   bool get wantKeepAlive => true;
 
+  final TextEditingController _searchController = TextEditingController();
   String _selectedFilter = kExploreFilters.first;
   String _selectedDistanceRadius = 'Qualquer distância';
+
+  List<JobOpportunityModel> _jobs = [];
+  bool _isLoading = true;
 
   final Map<String, double> _calculatedDistancesKm = {};
   final Map<String, LatLng> _resolvedCoordinates = {};
@@ -28,10 +36,58 @@ class _ExplorePageState extends State<ExplorePage>
   @override
   void initState() {
     super.initState();
-    _calculateAllDistances();
+    _loadJobs();
   }
 
-  Future<void> _calculateAllDistances() async {
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadJobs() async {
+    setState(() => _isLoading = true);
+
+    String? workModelParam;
+    if (_selectedFilter != 'Todos') {
+      workModelParam = _selectedFilter;
+    }
+
+    try {
+      final rawJobs = await JobApiService.getJobs(
+        search: _searchController.text.trim(),
+        workModel: workModelParam,
+      );
+
+      if (!mounted) return;
+
+      List<JobOpportunityModel> loaded;
+      if (rawJobs.isNotEmpty) {
+        loaded = rawJobs
+            .map((item) => JobOpportunityModel.fromJson(item as Map<String, dynamic>))
+            .toList();
+      } else {
+        loaded = List<JobOpportunityModel>.from(kMockJobOpportunities);
+      }
+
+      setState(() {
+        _jobs = loaded;
+        _isLoading = false;
+      });
+
+      _calculateAllDistances(loaded);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _jobs = List<JobOpportunityModel>.from(kMockJobOpportunities);
+          _isLoading = false;
+        });
+        _calculateAllDistances(_jobs);
+      }
+    }
+  }
+
+  Future<void> _calculateAllDistances(List<JobOpportunityModel> jobs) async {
     final service = LocationDistanceService.instance;
     final userLoc = await service.getUserLocation();
     if (!mounted) return;
@@ -40,8 +96,14 @@ class _ExplorePageState extends State<ExplorePage>
       _userLocation = userLoc;
     });
 
-    for (final job in kMockJobOpportunities) {
-      final jobCoords = await service.geocodeAddress(job.address);
+    for (final job in jobs) {
+      LatLng jobCoords;
+      if (job.latitude != null && job.longitude != null) {
+        jobCoords = LatLng(job.latitude!, job.longitude!);
+      } else {
+        jobCoords = await service.geocodeAddress(job.address);
+      }
+
       final distanceKm = service.calculateDistanceKm(userLoc, jobCoords);
       if (!mounted) return;
 
@@ -116,7 +178,10 @@ class _ExplorePageState extends State<ExplorePage>
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _loadJobs();
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: AppColors.white,
@@ -167,17 +232,28 @@ class _ExplorePageState extends State<ExplorePage>
                           color: AppColors.primary.withValues(alpha: 0.15),
                         ),
                       ),
-                      child: const TextField(
+                      child: TextField(
+                        controller: _searchController,
+                        onSubmitted: (_) => _loadJobs(),
                         decoration: InputDecoration(
                           hintText: 'Buscar cargo, empresa ou endereço...',
-                          hintStyle: TextStyle(fontSize: 13, color: AppColors.grey),
-                          prefixIcon: Icon(
+                          hintStyle: const TextStyle(fontSize: 13, color: AppColors.grey),
+                          prefixIcon: const Icon(
                             Icons.search_rounded,
                             color: AppColors.primary,
                             size: 20,
                           ),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear, size: 18),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    _loadJobs();
+                                  },
+                                )
+                              : null,
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 11),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 11),
                         ),
                       ),
                     ),
@@ -232,6 +308,7 @@ class _ExplorePageState extends State<ExplorePage>
                         setState(() {
                           _selectedFilter = filter;
                         });
+                        _loadJobs();
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 180),
@@ -282,7 +359,7 @@ class _ExplorePageState extends State<ExplorePage>
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${kMockJobOpportunities.length} vagas • Distâncias calculadas via GPS ($_selectedDistanceRadius)',
+                  '${_jobs.length} vagas • Distâncias calculadas via GPS ($_selectedDistanceRadius)',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -296,35 +373,59 @@ class _ExplorePageState extends State<ExplorePage>
 
         // Lista de oportunidades com distância calculada dinamicamente a partir do endereço
         Expanded(
-          child: ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 40),
-            itemCount: kMockJobOpportunities.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final job = kMockJobOpportunities[index];
-              final distanceKm = _calculatedDistancesKm[job.id];
-              final distanceText = distanceKm != null
-                  ? service.formatDistance(distanceKm)
-                  : 'Calculando...';
-
-              return JobListTile(
-                job: job,
-                calculatedDistanceText: distanceText,
-                onTap: () {
-                  Navigator.of(context).push(
-                    JobDetailsPage.route(
-                      job: job,
-                      initialUserLocation: _userLocation,
-                      initialWorkplaceLocation: _resolvedCoordinates[job.id],
-                      initialDistanceText: distanceKm != null ? distanceText : null,
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: _loadJobs,
+            child: _isLoading
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
                     ),
-                  );
-                },
-              );
-            },
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 40),
+                    children: const [
+                      Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: InclusiSpinner(size: InclusiSpinnerSize.md),
+                        ),
+                      ),
+                      JobCardSkeleton(),
+                      JobCardSkeleton(),
+                      JobCardSkeleton(),
+                    ],
+                  )
+                : ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 40),
+                    itemCount: _jobs.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final job = _jobs[index];
+                      final distanceKm = _calculatedDistancesKm[job.id];
+                      final distanceText = distanceKm != null
+                          ? service.formatDistance(distanceKm)
+                          : 'Calculando...';
+
+                      return JobListTile(
+                        job: job,
+                        calculatedDistanceText: distanceText,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            JobDetailsPage.route(
+                              job: job,
+                              initialUserLocation: _userLocation,
+                              initialWorkplaceLocation:
+                                  _resolvedCoordinates[job.id],
+                              initialDistanceText:
+                                  distanceKm != null ? distanceText : null,
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
           ),
         ),
       ],

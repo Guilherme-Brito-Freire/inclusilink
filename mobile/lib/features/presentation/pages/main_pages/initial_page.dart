@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/api/feed_api_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
+import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
+import 'package:inclusilink_mobile/core/widgets/skeletons/shimmer_skeletons.dart';
 import 'package:inclusilink_mobile/features/data/mocks/feed_posts_mock.dart';
 import 'package:inclusilink_mobile/features/data/models/feed_post_model.dart';
 import 'package:inclusilink_mobile/features/presentation/widgets/create_post_bottom_sheet.dart';
@@ -17,7 +20,42 @@ class _InitialPageState extends State<InitialPage>
   @override
   bool get wantKeepAlive => true;
 
-  late final List<FeedPostModel> _posts = List<FeedPostModel>.from(kMockFeedPosts);
+  List<FeedPostModel> _posts = [];
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPosts();
+  }
+
+  Future<void> _loadPosts() async {
+    try {
+      final rawPosts = await FeedApiService.getPosts();
+      if (!mounted) return;
+
+      if (rawPosts.isNotEmpty) {
+        setState(() {
+          _posts = rawPosts
+              .map((item) => FeedPostModel.fromJson(item as Map<String, dynamic>))
+              .toList();
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _posts = List<FeedPostModel>.from(kMockFeedPosts);
+          _isLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _posts = List<FeedPostModel>.from(kMockFeedPosts);
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   void _openCreatePost() {
     CreatePostBottomSheet.show(
@@ -34,9 +72,27 @@ class _InitialPageState extends State<InitialPage>
   Widget build(BuildContext context) {
     super.build(context);
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: ListView.builder(
+    Widget content;
+    if (_isLoading) {
+      content = ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 90),
+        children: const [
+          Center(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: InclusiSpinner(size: InclusiSpinnerSize.md),
+            ),
+          ),
+          PostCardSkeleton(),
+          PostCardSkeleton(),
+          PostCardSkeleton(),
+        ],
+      );
+    } else {
+      content = ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),
         ),
@@ -48,6 +104,15 @@ class _InitialPageState extends State<InitialPage>
             post: _posts[index],
           );
         },
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: RefreshIndicator(
+        color: AppColors.primary,
+        onRefresh: _loadPosts,
+        child: content,
       ),
       floatingActionButton: Padding(
         padding: const EdgeInsets.only(bottom: 16),

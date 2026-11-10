@@ -43,11 +43,13 @@ final List<NavItem> kNavigationDestinations = [
 class CustomNavigationBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
+  final int unreadNotificationsCount;
 
   const CustomNavigationBar({
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
+    this.unreadNotificationsCount = 0,
   });
 
   @override
@@ -106,15 +108,34 @@ class CustomNavigationBar extends StatelessWidget {
             final item = kNavigationDestinations[index];
             final label = item.getLabel(l10n);
 
+            Widget iconWidget = Icon(
+              item.icon,
+              size: 22,
+              color: AppColors.white,
+            );
+
+            if (index == 2 && unreadNotificationsCount > 0) {
+              iconWidget = Badge(
+                backgroundColor: AppColors.secondary,
+                label: Text(
+                  unreadNotificationsCount > 99
+                      ? '99+'
+                      : '$unreadNotificationsCount',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.white,
+                  ),
+                ),
+                child: iconWidget,
+              );
+            }
+
             return Column(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  item.icon,
-                  size: 22,
-                  color: AppColors.white,
-                ),
+                iconWidget,
                 const SizedBox(height: 2),
                 Text(
                   label,
@@ -170,6 +191,35 @@ class CustomNavigationBar extends StatelessWidget {
                     color: Colors.white,
                     size: 26,
                   ),
+                  if (selectedIndex == 2 && unreadNotificationsCount > 0)
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.secondary,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppColors.white,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Text(
+                          unreadNotificationsCount > 99
+                              ? '99+'
+                              : '$unreadNotificationsCount',
+                          style: const TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.white,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
