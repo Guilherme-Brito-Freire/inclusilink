@@ -9,7 +9,8 @@ export type Page =
   | "cadastro"
   | "cadastro-empresa"
   | "perfil"
-  | "vaga";
+  | "vaga"
+  | "empresa";
 
 export type AccountRole = "candidato" | "empresa";
 
@@ -48,6 +49,7 @@ export interface JobItem {
 
 export interface PostComment {
   id: string;
+  authorId?: number;
   authorName: string;
   authorRole: string;
   timeAgo: string;
@@ -58,6 +60,7 @@ export type BannerIconType = "laptop" | "award" | "school" | "tips";
 
 export interface FeedPost {
   id: string;
+  authorId?: number;
   authorName: string;
   authorRole: string;
   timeAgo: string;

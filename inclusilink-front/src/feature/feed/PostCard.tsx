@@ -50,12 +50,21 @@ export const PostCard = ({
     <article className="rounded-2xl border border-line bg-white p-6 shadow-xs hover:shadow-md transition-shadow">
       {/* Cabeçalho do Autor */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-blue to-brand-teal text-white font-bold text-sm flex items-center justify-center shrink-0">
+        <div
+          onClick={() => {
+            const authorId = post.authorId || 1;
+            window.location.href = `/perfil/${authorId}`;
+          }}
+          className="flex items-center gap-3 cursor-pointer group"
+          title={`Ver perfil de ${post.authorName}`}
+        >
+          <span className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-blue to-brand-teal text-white font-bold text-sm flex items-center justify-center shrink-0 group-hover:ring-2 group-hover:ring-brand-blue transition-all">
             {initials}
           </span>
           <div>
-            <h3 className="text-base font-bold text-brand-navy leading-tight">{post.authorName}</h3>
+            <h3 className="text-base font-bold text-brand-navy leading-tight group-hover:text-brand-blue group-hover:underline transition-colors">
+              {post.authorName}
+            </h3>
             <p className="text-xs text-muted mt-0.5">
               {post.authorRole} • {post.timeAgo}
             </p>

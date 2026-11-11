@@ -1,8 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useParams } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useJobApplications } from "../../hooks/useJobApplications";
 import { useNavigation } from "../../hooks/useNavigation";
 import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
+import { UserApiService, type UserProfileResponse } from "../../services/api/userService";
+import { PostApiService } from "../../services/api/postService";
 import {
   AccessIcon,
   BellIcon,
@@ -15,28 +18,98 @@ import {
 import { IMG_AVATAR } from "../../config/images";
 
 export const ProfileContainer: React.FC = () => {
-  const { user, isLoading, logout } = useAuth();
+  const { id: routeId } = useParams<{ id?: string }>();
+  const { user: authUser, isLoading: authLoading, logout } = useAuth();
   const { appliedJobIds } = useJobApplications();
   const { go } = useNavigation();
-  const [sharedFeedback, setSharedFeedback] = useState(false);
 
-  if (isLoading) {
+  const [targetUser, setTargetUser] = useState<UserProfileResponse | null>(null);
+  const [userPosts, setUserPosts] = useState<Record<string, any>[]>([]);
+  const [isLoadingTarget, setIsLoadingTarget] = useState<boolean>(false);
+  const [targetError, setTargetError] = useState<string | null>(null);
+
+  const [sharedFeedback, setSharedFeedback] = useState(false);
+  const [connectFeedback, setConnectFeedback] = useState(false);
+
+  const targetIdNum = routeId ? parseInt(routeId, 10) : undefined;
+  const isViewingOtherUser = Boolean(targetIdNum && targetIdNum !== authUser?.id);
+
+  const loadOtherUserProfile = useCallback(async (userId: number) => {
+    setIsLoadingTarget(true);
+    setTargetError(null);
+    try {
+      const [profileData, postsData] = await Promise.all([
+        UserApiService.getById(userId),
+        PostApiService.getByAuthor(userId).catch(() => []),
+      ]);
+      setTargetUser(profileData);
+      setUserPosts(postsData);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Não foi possível carregar o perfil deste usuário.";
+      setTargetError(msg);
+    } finally {
+      setIsLoadingTarget(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isViewingOtherUser && targetIdNum) {
+      loadOtherUserProfile(targetIdNum);
+    }
+  }, [isViewingOtherUser, targetIdNum, loadOtherUserProfile]);
+
+  if (authLoading || isLoadingTarget) {
     return (
       <div className="p-16 flex flex-col items-center justify-center bg-white rounded-2xl border border-line">
-        <InclusiSpinner size="lg" label="Carregando perfil do usuário..." showText />
+        <InclusiSpinner size="lg" label="Carregando dados do perfil..." showText />
       </div>
     );
   }
 
-  const displayName = user?.username || "Gabriel Silva";
-  const displayRole = user?.role === "ROLE_COMPANY"
-    ? `Empresa • ${user?.companyName || "Parceira"}`
+  if (isViewingOtherUser && targetError) {
+    return (
+      <div className="p-10 bg-white rounded-2xl border border-line text-center space-y-4">
+        <p className="text-base font-bold text-red-600">{targetError}</p>
+        <p className="text-xs text-muted">O perfil solicitado pode não existir ou não estar disponível.</p>
+        <button
+          type="button"
+          onClick={() => go("comunidade")}
+          className="px-4 py-2 rounded-lg bg-brand-blue text-white text-xs font-bold hover:bg-brand-navy cursor-pointer transition-colors"
+        >
+          Voltar para a Comunidade
+        </button>
+      </div>
+    );
+  }
+
+  // Define os dados de exibição dependendo se é o próprio perfil ou de outro usuário
+  const displayName = isViewingOtherUser
+    ? targetUser?.username || "Usuário InclusiLink"
+    : authUser?.username || "Gabriel Silva";
+
+  const displayRole = isViewingOtherUser
+    ? targetUser?.role === "ROLE_COMPANY"
+      ? `Empresa Parceira • ${targetUser?.companyName || "Equipe Corporativa"}`
+      : "Candidato • Membro da Comunidade InclusiLink"
+    : authUser?.role === "ROLE_COMPANY"
+    ? `Empresa • ${authUser?.companyName || "Parceira"}`
     : "Desenvolvedor Mobile & Web • Foco em Acessibilidade";
-  const displayEmail = user?.email || "gabriel.silva@exemplo.com";
+
+  const displayEmail = isViewingOtherUser
+    ? targetUser?.email || "contato@inclusilink.com"
+    : authUser?.email || "gabriel.silva@exemplo.com";
+
+  const userInitials = displayName.slice(0, 2).toUpperCase();
 
   const handleShare = () => {
     setSharedFeedback(true);
+    navigator.clipboard?.writeText(window.location.href);
     window.setTimeout(() => setSharedFeedback(false), 2000);
+  };
+
+  const handleConnect = () => {
+    setConnectFeedback(true);
+    window.setTimeout(() => setConnectFeedback(false), 2500);
   };
 
   const handleLogout = () => {
@@ -46,16 +119,36 @@ export const ProfileContainer: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* Botão de retorno se estiver vendo outro perfil */}
+      {isViewingOtherUser && (
+        <button
+          type="button"
+          onClick={() => window.history.back()}
+          className="text-xs font-bold text-brand-blue hover:underline cursor-pointer flex items-center gap-1"
+        >
+          ← Voltar
+        </button>
+      )}
+
       {/* Card Principal do Perfil */}
       <div className="rounded-2xl bg-white border border-line p-7 shadow-xs">
         <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
           <div className="relative">
-            <img
-              src={IMG_AVATAR}
-              alt={`Foto de perfil de ${displayName}`}
-              className="w-24 h-24 rounded-full object-cover border-4 border-brand-mint"
+            {!isViewingOtherUser ? (
+              <img
+                src={IMG_AVATAR}
+                alt={`Foto de perfil de ${displayName}`}
+                className="w-24 h-24 rounded-full object-cover border-4 border-brand-mint"
+              />
+            ) : (
+              <div className="w-24 h-24 rounded-full bg-brand-sky text-brand-blue font-extrabold text-2xl flex items-center justify-center border-4 border-brand-mint">
+                {userInitials}
+              </div>
+            )}
+            <span
+              className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white"
+              title="Online"
             />
-            <span className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white" title="Online" />
           </div>
 
           <div className="flex-1 text-center md:text-left space-y-2">
@@ -66,20 +159,40 @@ export const ProfileContainer: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleShare}
-                  className="px-3.5 py-2 rounded-lg border border-line hover:bg-surface text-xs font-semibold text-ink flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <ShareIcon className="w-4 h-4 text-brand-blue" />
-                  <span>{sharedFeedback ? "Link copiado!" : "Compartilhar perfil"}</span>
-                </button>
+                {isViewingOtherUser ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleConnect}
+                      className="px-4 py-2 rounded-lg bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      {connectFeedback ? "Conexão Solicitada! ✓" : "Conectar-se"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleShare}
+                      className="px-3.5 py-2 rounded-lg border border-line hover:bg-surface text-xs font-semibold text-ink flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <ShareIcon className="w-4 h-4 text-brand-blue" />
+                      <span>{sharedFeedback ? "Link copiado!" : "Compartilhar"}</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="px-3.5 py-2 rounded-lg border border-line hover:bg-surface text-xs font-semibold text-ink flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <ShareIcon className="w-4 h-4 text-brand-blue" />
+                    <span>{sharedFeedback ? "Link copiado!" : "Compartilhar perfil"}</span>
+                  </button>
+                )}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs text-muted pt-1">
               <span className="flex items-center gap-1">
-                <PinIcon className="w-3.5 h-3.5 text-brand-blue" /> São Paulo, SP • Disponível para vagas
+                <PinIcon className="w-3.5 h-3.5 text-brand-blue" /> São Paulo, SP • Rede InclusiLink
               </span>
               <span>•</span>
               <span>{displayEmail}</span>
@@ -88,90 +201,161 @@ export const ProfileContainer: React.FC = () => {
             {/* Estatísticas do Perfil */}
             <div className="grid grid-cols-3 gap-3 pt-4 border-t border-line mt-4 text-center">
               <div className="p-3 bg-surface rounded-xl">
-                <p className="text-xl font-extrabold text-brand-navy">{appliedJobIds.length || 2}</p>
-                <p className="text-xs text-muted font-medium">Candidaturas ativas</p>
+                <p className="text-xl font-extrabold text-brand-navy">
+                  {isViewingOtherUser ? userPosts.length : appliedJobIds.length || 2}
+                </p>
+                <p className="text-xs text-muted font-medium">
+                  {isViewingOtherUser ? "Publicações" : "Candidaturas ativas"}
+                </p>
               </div>
               <div className="p-3 bg-surface rounded-xl">
                 <p className="text-xl font-extrabold text-brand-teal">38</p>
                 <p className="text-xs text-muted font-medium">Conexões inclusivas</p>
               </div>
               <div className="p-3 bg-surface rounded-xl">
-                <p className="text-xl font-extrabold text-brand-blue">12</p>
-                <p className="text-xs text-muted font-medium">Publicações</p>
+                <p className="text-xl font-extrabold text-brand-blue">
+                  {isViewingOtherUser ? "PCD" : "12"}
+                </p>
+                <p className="text-xs text-muted font-medium">
+                  {isViewingOtherUser ? "Selo Acessibilidade" : "Publicações"}
+                </p>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Ações e Navegação do Perfil */}
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl border border-line p-5 space-y-3">
-          <h3 className="text-sm font-bold text-brand-navy uppercase tracking-wider">Carreira & Oportunidades</h3>
-
-          <button
-            type="button"
-            onClick={() => go("explorar")}
-            className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer"
-          >
-            <div className="w-9 h-9 rounded-lg bg-brand-sky flex items-center justify-center shrink-0">
-              <BriefcaseIcon className="w-4 h-4 text-brand-blue" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-ink">Minhas Candidaturas</p>
-              <p className="text-xs text-muted">Acompanhe seus processos em andamento</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => go("explorar")}
-            className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer"
-          >
-            <div className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
-              <AccessIcon className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-ink">Preferências de Acessibilidade</p>
-              <p className="text-xs text-muted">Intérprete de Libras, tecnologias assistivas</p>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => go("notificacoes")}
-            className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer"
-          >
-            <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
-              <BellIcon className="w-4 h-4 text-amber-600" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-ink">Notificações e Alertas</p>
-              <p className="text-xs text-muted">Novas oportunidades e mensagens</p>
-            </div>
-          </button>
-        </div>
-
-        <div className="bg-white rounded-xl border border-line p-5 space-y-3">
-          <h3 className="text-sm font-bold text-brand-navy uppercase tracking-wider">Conta e Sessão</h3>
-
-          <div className="p-3 bg-surface rounded-lg space-y-1">
-            <p className="text-xs text-muted font-medium">Status da Conta</p>
-            <p className="text-xs font-semibold text-ink flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-emerald-600" /> Autenticado com Token Ativo
-            </p>
+      {/* CASO OUTRO USUÁRIO: Mostra as publicações feitas por ele */}
+      {isViewingOtherUser ? (
+        <div className="bg-white rounded-2xl border border-line p-7 shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-brand-navy">
+              Publicações na Comunidade por {displayName}
+            </h3>
+            <span className="text-xs font-bold text-brand-teal px-2.5 py-0.5 rounded-full bg-brand-sky">
+              {userPosts.length} posts
+            </span>
           </div>
 
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 p-3 rounded-lg bg-red-50 hover:bg-red-100 text-left transition-colors cursor-pointer text-red-700 font-semibold text-sm mt-4"
-          >
-            <LogoutIcon className="w-4 h-4 text-red-700" />
-            <span>Sair da minha conta</span>
-          </button>
+          {userPosts.length === 0 ? (
+            <div className="p-8 text-center bg-surface rounded-xl border border-line">
+              <p className="text-sm font-semibold text-ink">Este usuário ainda não publicou no feed.</p>
+              <p className="text-xs text-muted mt-1">Fique de olho na comunidade para novas postagens!</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {userPosts.map((post) => (
+                <div key={post.id} className="p-4 rounded-xl border border-line bg-surface hover:bg-white transition-all space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2 py-0.5 rounded-md bg-brand-sky text-brand-blue text-[11px] font-bold">
+                      {post.tag || "Comunidade"}
+                    </span>
+                    <span className="text-[11px] text-muted">Recente</span>
+                  </div>
+                  <h4 className="text-sm font-extrabold text-brand-navy">{post.name || post.title}</h4>
+                  <p className="text-xs text-ink line-clamp-2">{post.content || post.description}</p>
+                  <div className="pt-2 flex items-center justify-between text-xs text-brand-blue font-semibold">
+                    <span>❤️ {post.likes || 0} curtidas</span>
+                    <button
+                      type="button"
+                      onClick={() => (window.location.href = `/comunidade/${post.id}`)}
+                      className="hover:underline cursor-pointer"
+                    >
+                      Ver post completo →
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      ) : (
+        /* CASO PRÓPRIO USUÁRIO: Ações de Carreira, Gestão de Empresa e Sessão */
+        <div className="grid md:grid-cols-2 gap-4">
+          <div className="bg-white rounded-xl border border-line p-5 space-y-3">
+            <h3 className="text-sm font-bold text-brand-navy uppercase tracking-wider">Carreira & Oportunidades</h3>
+
+            <button
+              type="button"
+              onClick={() => go("empresa")}
+              className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer border border-brand-teal/20 bg-brand-sky/20"
+            >
+              <div className="w-9 h-9 rounded-lg bg-brand-blue flex items-center justify-center shrink-0">
+                <BriefcaseIcon className="w-4 h-4 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-brand-navy">Minha Empresa & Equipe</p>
+                <p className="text-xs text-brand-teal font-medium">
+                  {authUser?.companyId ? `Gerenciar ${authUser.companyName || "Empresa"}` : "Registrar Empresa Parceira"}
+                </p>
+              </div>
+              <span className="text-xs font-bold text-brand-blue">Acessar →</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => go("explorar")}
+              className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-lg bg-brand-sky flex items-center justify-center shrink-0">
+                <BriefcaseIcon className="w-4 h-4 text-brand-blue" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-ink">Minhas Candidaturas</p>
+                <p className="text-xs text-muted">Acompanhe seus processos em andamento</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => go("explorar")}
+              className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
+                <AccessIcon className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-ink">Preferências de Acessibilidade</p>
+                <p className="text-xs text-muted">Intérprete de Libras, tecnologias assistivas</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => go("notificacoes")}
+              className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer"
+            >
+              <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
+                <BellIcon className="w-4 h-4 text-amber-600" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-ink">Notificações e Alertas</p>
+                <p className="text-xs text-muted">Novas oportunidades e mensagens</p>
+              </div>
+            </button>
+          </div>
+
+          <div className="bg-white rounded-xl border border-line p-5 space-y-3">
+            <h3 className="text-sm font-bold text-brand-navy uppercase tracking-wider">Conta e Sessão</h3>
+
+            <div className="p-3 bg-surface rounded-lg space-y-1">
+              <p className="text-xs text-muted font-medium">Status da Conta</p>
+              <p className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                <CheckCircle className="w-4 h-4 text-emerald-600" /> Autenticado com Token Ativo
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3 p-3 rounded-lg bg-red-50 hover:bg-red-100 text-left transition-colors cursor-pointer text-red-700 font-semibold text-sm mt-4"
+            >
+              <LogoutIcon className="w-4 h-4 text-red-700" />
+              <span>Sair da minha conta</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

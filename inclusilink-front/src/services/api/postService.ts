@@ -11,6 +11,10 @@ export class PostApiService {
     return ApiClient.get<any>(`/posts/${id}`);
   }
 
+  public static async getByAuthor(authorId: number): Promise<any[]> {
+    return ApiClient.get<any[]>(`/posts/user/${authorId}`);
+  }
+
   public static async create(post: PostDataClass): Promise<any> {
     return ApiClient.post<any>("/posts", post.toJSON());
   }

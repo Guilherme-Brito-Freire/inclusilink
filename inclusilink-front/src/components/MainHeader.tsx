@@ -34,6 +34,7 @@ export const MainHeader = ({
     { key: "comunidade", label: "Comunidade" },
     { key: "explorar", label: "Explorar Vagas (GPS)" },
     { key: "vaga", label: "Divulgar Vaga" },
+    { key: "empresa", label: "Minha Empresa" },
   ];
 
   return (

@@ -63,12 +63,21 @@ export const PostDetailsPage = () => {
         {/* Card Principal */}
         <article className="rounded-2xl bg-white border border-line p-7 shadow-xs">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <span className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-blue to-brand-teal text-white font-bold text-base flex items-center justify-center">
+            <div
+              onClick={() => {
+                const authorId = post.authorId || 1;
+                window.location.href = `/perfil/${authorId}`;
+              }}
+              className="flex items-center gap-3.5 cursor-pointer group"
+              title={`Ver perfil de ${post.authorName}`}
+            >
+              <span className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-blue to-brand-teal text-white font-bold text-base flex items-center justify-center group-hover:ring-2 group-hover:ring-brand-blue transition-all">
                 {initials}
               </span>
               <div>
-                <h2 className="text-lg font-bold text-brand-navy">{post.authorName}</h2>
+                <h2 className="text-lg font-bold text-brand-navy group-hover:text-brand-blue group-hover:underline transition-colors">
+                  {post.authorName}
+                </h2>
                 <p className="text-xs text-muted">
                   {post.authorRole} • {post.timeAgo}
                 </p>

@@ -27,6 +27,11 @@ public class CompanyService {
 
     @Transactional
     public CompanyResponseDto create(CompanyRequestDto request) {
+        return create(request, null);
+    }
+
+    @Transactional
+    public CompanyResponseDto create(CompanyRequestDto request, String authenticatedEmail) {
         if (companyRepository.existsByEmail(request.getEmail())) {
             throw new ConflictException("E-mail corporativo já cadastrado");
         }
@@ -41,6 +46,16 @@ public class CompanyService {
                 .build();
 
         CompanyEntity saved = companyRepository.save(company);
+
+        // Se o usuário está autenticado ao criar a empresa, associa ele imediatamente à empresa criada
+        if (authenticatedEmail != null && !authenticatedEmail.isBlank()) {
+            userRepository.findByEmail(authenticatedEmail.trim().toLowerCase()).ifPresent(user -> {
+                user.setCompany(saved);
+                user.setRole(RoleName.ROLE_COMPANY);
+                userRepository.save(user);
+            });
+        }
+
         return toResponseDto(saved);
     }
 
@@ -99,6 +114,23 @@ public class CompanyService {
         CompanyEntity company = findEntityById(companyId);
         UserEntity user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário", userId));
+
+        user.setCompany(company);
+        user.setRole(RoleName.ROLE_COMPANY);
+        userRepository.save(user);
+
+        return toResponseDto(company);
+    }
+
+    @Transactional
+    public CompanyResponseDto linkUserByEmail(Long companyId, String email) {
+        if (email == null || email.isBlank()) {
+            throw new BadRequestException("O e-mail do colaborador deve ser informado");
+        }
+
+        CompanyEntity company = findEntityById(companyId);
+        UserEntity user = userRepository.findByEmail(email.trim().toLowerCase())
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado com o e-mail: " + email));
 
         user.setCompany(company);
         user.setRole(RoleName.ROLE_COMPANY);

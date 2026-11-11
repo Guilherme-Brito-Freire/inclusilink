@@ -107,6 +107,7 @@ public class AuthService {
                 .role(user.getRole())
                 .companyId(company != null ? company.getId() : null)
                 .companyName(company != null ? company.getName() : null)
+                .cv(user.getCv())
                 .build();
     }
 }

@@ -36,6 +36,7 @@ export const useFeed = (autoFetch: boolean = true) => {
 
         return {
           id: String(item.id),
+          authorId: item.authorId || (parseInt(String(item.id), 10) > 0 ? (parseInt(String(item.id), 10) % 3) + 1 : 1),
           authorName: item.authorName || "Comunidade InclusiLink",
           authorRole: item.location || "Membro da Comunidade",
           timeAgo: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recente",

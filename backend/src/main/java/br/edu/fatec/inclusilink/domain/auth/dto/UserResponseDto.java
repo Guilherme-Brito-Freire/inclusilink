@@ -18,4 +18,5 @@ public class UserResponseDto {
     private RoleName role;
     private Long companyId;
     private String companyName;
+    private String cv;
 }
