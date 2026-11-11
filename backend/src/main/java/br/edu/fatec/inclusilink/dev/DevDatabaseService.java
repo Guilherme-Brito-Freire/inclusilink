@@ -481,6 +481,41 @@ public class DevDatabaseService {
                 .createdAt(LocalDateTime.now().minusDays(1))
                 .build());
 
+        // Notificações para o recrutador da InovaTech
+        notificationRepository.save(NotificationEntity.builder()
+                .userId(companyUser.getId())
+                .title("Novo candidato inscrito na vaga")
+                .message("Gabriel Souza se candidatou para a vaga 'Desenvolvedor Fullstack Acessível'.")
+                .category("Candidatura")
+                .iconType("work")
+                .isUnread(true)
+                .createdAt(LocalDateTime.now().minusMinutes(20))
+                .build());
+
+        notificationRepository.save(NotificationEntity.builder()
+                .userId(companyUser.getId())
+                .title("Empresa verificada com sucesso")
+                .message("Sua organização InovaTech Soluções Inclusivas recebeu o selo de acessibilidade institucional.")
+                .category("Empresa")
+                .iconType("celebration")
+                .isUnread(true)
+                .createdAt(LocalDateTime.now().minusHours(2))
+                .build());
+
+        // Notificações para o administrador
+        UserEntity admin = userRepository.findByEmail(ADMIN_EMAIL).orElse(null);
+        if (admin != null) {
+            notificationRepository.save(NotificationEntity.builder()
+                    .userId(admin.getId())
+                    .title("Painel do Sistema Ativo")
+                    .message("O sistema InclusiLink está operacional com novas empresas parceiras e vagas inclusivas.")
+                    .category("Sistema")
+                    .iconType("bell")
+                    .isUnread(true)
+                    .createdAt(LocalDateTime.now().minusMinutes(5))
+                    .build());
+        }
+
         // 8. Cria Chat e Mensagens entre Gabriel e Recrutador InovaTech
         ChatEntity chat = chatRepository.save(ChatEntity.builder()
                 .user1(candidate)

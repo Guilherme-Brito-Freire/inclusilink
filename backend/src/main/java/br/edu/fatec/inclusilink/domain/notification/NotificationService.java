@@ -49,6 +49,22 @@ public class NotificationService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<NotificationResponseDto> findForUserOrAll(Long userId, String email) {
+        Long targetUserId = userId;
+        if (targetUserId == null && email != null) {
+            targetUserId = userRepository.findByEmail(email)
+                    .map(UserEntity::getId)
+                    .orElse(null);
+        }
+        List<NotificationEntity> list = targetUserId != null
+                ? notificationRepository.findByUserIdOrderByCreatedAtDesc(targetUserId)
+                : notificationRepository.findAllByOrderByCreatedAtDesc();
+        return list.stream()
+                .map(this::toDto)
+                .toList();
+    }
+
     @Transactional
     public NotificationResponseDto markAsRead(Long id) {
         NotificationEntity notification = notificationRepository.findById(id)

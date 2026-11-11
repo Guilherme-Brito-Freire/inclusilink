@@ -30,9 +30,13 @@ public class NotificationController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar todas as notificações")
-    public ResponseEntity<List<NotificationResponseDto>> findAll() {
-        return ResponseEntity.ok(notificationService.findAll());
+    @Operation(summary = "Listar todas as notificações ou do usuário autenticado")
+    public ResponseEntity<List<NotificationResponseDto>> findAll(
+            @RequestParam(required = false) Long userId,
+            Authentication authentication
+    ) {
+        String email = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(notificationService.findForUserOrAll(userId, email));
     }
 
     @GetMapping("/user/{userId}")

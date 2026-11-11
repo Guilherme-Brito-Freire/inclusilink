@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { useNavigation } from "../hooks/useNavigation";
 import { useAuth } from "../hooks/useAuth";
 import { useNotifications } from "../hooks/useNotifications";
 import type { NavUser, Page } from "../types";
 import { Logo } from "./Logo";
 import { BellIcon, ChevronDown } from "./ui/Icons";
+import { NotificationDropdown } from "./notifications/NotificationDropdown";
 
 export const MainHeader = ({
   go: goProp,
@@ -15,6 +17,7 @@ export const MainHeader = ({
   const { page, go: navGo } = useNavigation();
   const { user: authUser, isAuthenticated } = useAuth();
   const { unreadCount: apiUnread } = useNotifications(isAuthenticated);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const go = goProp ?? navGo;
 
   const displayUnread = isAuthenticated ? apiUnread : 0;
@@ -61,25 +64,33 @@ export const MainHeader = ({
             </button>
           ))}
 
-          {/* Botão de Notificações */}
-          <button
-            type="button"
-            onClick={() => go("notificacoes")}
-            aria-label="Notificações"
-            className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ml-2 ${
-              page === "notificacoes"
-                ? "bg-brand-sky text-brand-blue"
-                : "text-ink hover:bg-surface hover:text-brand-blue"
-            }`}
-          >
-            <BellIcon className="w-4 h-4" />
-            <span className="hidden sm:inline">Notificações</span>
-            {displayUnread > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full bg-brand-teal text-white text-[10px] font-bold leading-none">
-                {displayUnread}
-              </span>
-            )}
-          </button>
+          {/* Botão de Notificações com Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsNotificationsOpen((prev) => !prev)}
+              aria-label="Notificações"
+              aria-expanded={isNotificationsOpen}
+              className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ml-2 ${
+                isNotificationsOpen || page === "notificacoes"
+                  ? "bg-brand-sky text-brand-blue"
+                  : "text-ink hover:bg-surface hover:text-brand-blue"
+              }`}
+            >
+              <BellIcon className="w-4 h-4" />
+              <span className="hidden sm:inline">Notificações</span>
+              {displayUnread > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-brand-teal text-white text-[10px] font-bold leading-none">
+                  {displayUnread}
+                </span>
+              )}
+            </button>
+
+            <NotificationDropdown
+              isOpen={isNotificationsOpen}
+              onClose={() => setIsNotificationsOpen(false)}
+            />
+          </div>
 
           {/* Divisor discreto */}
           <span className="hidden sm:block h-6 w-px bg-line opacity-60 mx-1" />

@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { useNotifications } from "../../hooks/useNotifications";
+import { useNotifications, NOTIFICATIONS_UPDATED_EVENT } from "../../hooks/useNotifications";
+import { HttpClient } from "../../services/http/HttpClient";
+import { useAuth } from "../../hooks/useAuth";
 import { NotificationSkeleton } from "../../components/feedback/NotificationSkeleton";
 import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
 import {
@@ -27,6 +29,7 @@ const renderNotificationIcon = (type: NotificationIconType) => {
 };
 
 export const NotificationsContainer: React.FC = () => {
+  const { user } = useAuth();
   const {
     notifications,
     unreadCount,
@@ -38,18 +41,40 @@ export const NotificationsContainer: React.FC = () => {
   } = useNotifications();
 
   const [categoryFilter, setCategoryFilter] = useState<string>("todas");
+  const [isSimulating, setIsSimulating] = useState(false);
 
   const categories = [
     { label: "Todas", value: "todas" },
     { label: "Candidaturas", value: "candidatura" },
     { label: "Vagas", value: "vaga" },
+    { label: "Empresa", value: "empresa" },
     { label: "Comunidade", value: "comunidade" },
+    { label: "Sistema", value: "sistema" },
   ];
 
   const filtered = notifications.filter((n) => {
     if (categoryFilter === "todas") return true;
-    return n.category.toLowerCase().includes(categoryFilter);
+    return (n.category || "").toLowerCase().includes(categoryFilter);
   });
+
+  const handleSimulateNotification = async () => {
+    setIsSimulating(true);
+    try {
+      await HttpClient.getInstance().post("/notifications", {
+        userId: user?.id || 1,
+        title: "Atualização no Processo de Seleção",
+        message: "Uma empresa parceira revisou seu perfil e você tem novas novidades sobre acessibilidade.",
+        category: "Candidatura",
+        iconType: "celebration",
+      });
+      await refetch();
+      window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT));
+    } catch (err) {
+      console.error("Erro ao simular notificação:", err);
+    } finally {
+      setIsSimulating(false);
+    }
+  };
 
   return (
     <section className="space-y-6">
@@ -75,16 +100,36 @@ export const NotificationsContainer: React.FC = () => {
           })}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={handleSimulateNotification}
+            disabled={isSimulating}
+            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface hover:bg-slate-100 border border-line text-brand-navy cursor-pointer transition-colors"
+            title="Gera uma notificação real no backend para teste"
+          >
+            {isSimulating ? "Enviando..." : "+ Notificação de Teste"}
+          </button>
+
           {unreadCount > 0 && (
             <button
               type="button"
               onClick={markAllAsRead}
               className="text-xs font-semibold text-brand-blue hover:underline cursor-pointer"
             >
-              Marcar todas como lidas
+              Marcar todas como lidas ({unreadCount})
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="text-xs font-semibold text-muted hover:text-brand-blue cursor-pointer"
+            title="Recarregar notificações"
+          >
+            ↻
+          </button>
+
           {loading && <InclusiSpinner size="sm" />}
         </div>
       </div>
@@ -150,12 +195,27 @@ export const NotificationsContainer: React.FC = () => {
                     <span className="text-[11px] text-muted shrink-0">{item.timeAgo}</span>
                   </div>
                   <p className="text-xs text-muted leading-relaxed">{item.message}</p>
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className="text-[10px] font-bold tracking-wide text-brand-blue uppercase bg-brand-sky px-2 py-0.5 rounded">
-                      {item.category}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 mt-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-bold tracking-wide text-brand-blue uppercase bg-brand-sky px-2 py-0.5 rounded">
+                        {item.category}
+                      </span>
+                      {item.isUnread && (
+                        <span className="inline-block w-2 h-2 rounded-full bg-brand-blue" title="Não lida" />
+                      )}
+                    </div>
+
                     {item.isUnread && (
-                      <span className="inline-block w-2 h-2 rounded-full bg-brand-blue" title="Não lida" />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          markAsRead(item.id);
+                        }}
+                        className="text-[11px] font-bold text-brand-blue hover:text-brand-navy hover:underline cursor-pointer"
+                      >
+                        ✓ Marcar como lida
+                      </button>
                     )}
                   </div>
                 </div>

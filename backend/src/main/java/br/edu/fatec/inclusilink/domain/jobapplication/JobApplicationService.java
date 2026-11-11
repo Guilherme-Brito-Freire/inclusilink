@@ -10,9 +10,11 @@ import br.edu.fatec.inclusilink.exception.BadRequestException;
 import br.edu.fatec.inclusilink.exception.ConflictException;
 import br.edu.fatec.inclusilink.exception.NotFoundException;
 import br.edu.fatec.inclusilink.exception.UnauthorizedException;
+import br.edu.fatec.inclusilink.entity.NotificationEntity;
 import br.edu.fatec.inclusilink.repository.CompanyRepository;
 import br.edu.fatec.inclusilink.repository.JobApplicationRepository;
 import br.edu.fatec.inclusilink.repository.JobRepository;
+import br.edu.fatec.inclusilink.repository.NotificationRepository;
 import br.edu.fatec.inclusilink.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,7 @@ public class JobApplicationService {
     private final JobRepository jobRepository;
     private final UserRepository userRepository;
     private final CompanyRepository companyRepository;
+    private final NotificationRepository notificationRepository;
 
     @Transactional
     public JobApplicationResponseDto create(JobApplicationRequestDto request, String authenticatedEmail) {
@@ -58,6 +61,23 @@ public class JobApplicationService {
                 .build();
 
         JobApplicationEntity saved = jobApplicationRepository.save(application);
+
+        // Notifica o candidato sobre a inscrição realizada
+        if (notificationRepository != null) {
+            try {
+                notificationRepository.save(NotificationEntity.builder()
+                        .userId(candidate.getId())
+                        .title("Candidatura enviada com sucesso!")
+                        .message("Você se candidatou para a vaga '" + job.getName() + "'. Acompanhe seu status pelo painel.")
+                        .category("Candidatura")
+                        .iconType("work")
+                        .isUnread(true)
+                        .createdAt(LocalDateTime.now())
+                        .build());
+            } catch (Exception ignored) {
+            }
+        }
+
         return toResponseDto(saved);
     }
 
@@ -123,6 +143,26 @@ public class JobApplicationService {
         JobApplicationEntity application = findEntityById(id);
         application.setStatus(request.getStatus().trim().toUpperCase());
         JobApplicationEntity updated = jobApplicationRepository.save(application);
+
+        if (notificationRepository != null && application.getCandidate() != null) {
+            try {
+                boolean isApproved = "APPROVED".equalsIgnoreCase(request.getStatus());
+                String statusMsg = isApproved
+                        ? "Sua candidatura para a vaga '" + application.getJob().getName() + "' foi APROVADA! Parabéns!"
+                        : "Sua candidatura para a vaga '" + application.getJob().getName() + "' teve o status atualizado para " + request.getStatus() + ".";
+                notificationRepository.save(NotificationEntity.builder()
+                        .userId(application.getCandidate().getId())
+                        .title("Status de candidatura atualizado")
+                        .message(statusMsg)
+                        .category("Candidatura")
+                        .iconType(isApproved ? "celebration" : "bell")
+                        .isUnread(true)
+                        .createdAt(LocalDateTime.now())
+                        .build());
+            } catch (Exception ignored) {
+            }
+        }
+
         return toResponseDto(updated);
     }
 

@@ -2,23 +2,36 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../hooks/useAuth";
 import { useNavigation } from "../../hooks/useNavigation";
 import { CompanyApiService, type CompanyResponse, type CompanyUserSummary } from "../../services/api/companyService";
+import { JobApiService } from "../../services/api/jobService";
 import { CompanyDataClass } from "../../domain/models/CompanyDataClass";
 import { ValidationErrorHandler } from "../../domain/validation/ValidationErrorHandler";
 import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
+import { EditJobModal } from "../../components/company/EditJobModal";
+import { CreateJobModal } from "../../components/company/CreateJobModal";
+import { JobCandidatesModal } from "../../components/company/JobCandidatesModal";
 import {
   BriefcaseIcon,
   CheckCircle,
   PinIcon,
 } from "../../components/ui/Icons";
 
-export interface CompanyJobSummary {
-  id: number | string;
+export interface CompanyJobDetail {
+  id: number;
   name?: string;
   title?: string;
+  type?: string;
+  disabilityType?: string;
   workModel?: string;
-  address?: string;
-  location?: string;
   salaryRange?: string;
+  location?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+  fullDescription?: string;
+  requirements?: string[];
+  benefits?: string[];
+  accessibilityBadges?: string[];
+  applicationCount?: number;
 }
 
 export const CompanyContainer: React.FC = () => {
@@ -28,8 +41,15 @@ export const CompanyContainer: React.FC = () => {
   // Estados de dados corporativos
   const [company, setCompany] = useState<CompanyResponse | null>(null);
   const [employees, setEmployees] = useState<CompanyUserSummary[]>([]);
-  const [companyJobs, setCompanyJobs] = useState<CompanyJobSummary[]>([]);
+  const [companyJobs, setCompanyJobs] = useState<CompanyJobDetail[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  // Estados dos modais de gestão de vagas
+  const [selectedJobForEdit, setSelectedJobForEdit] = useState<CompanyJobDetail | null>(null);
+  const [selectedJobForCandidates, setSelectedJobForCandidates] = useState<{ id: number; title: string } | null>(null);
+  const [isCreateJobModalOpen, setIsCreateJobModalOpen] = useState<boolean>(false);
+  const [jobFeedback, setJobFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [deletingJobId, setDeletingJobId] = useState<number | null>(null);
 
   // Estados do formulário de criação de empresa
   const [companyName, setCompanyName] = useState("");
@@ -45,6 +65,15 @@ export const CompanyContainer: React.FC = () => {
   const [inviteFeedback, setInviteFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const companyId = user?.companyId;
+
+  const reloadJobs = useCallback(async (id: number) => {
+    try {
+      const jobsData = await CompanyApiService.getCompanyJobs(id);
+      setCompanyJobs(jobsData);
+    } catch (err) {
+      console.error("Erro ao recarregar vagas da empresa:", err);
+    }
+  }, []);
 
   const loadCompanyData = useCallback(async (id: number) => {
     setIsLoading(true);
@@ -63,6 +92,36 @@ export const CompanyContainer: React.FC = () => {
       setIsLoading(false);
     }
   }, []);
+
+  const handleDeleteJob = async (jobId: number, jobTitle: string) => {
+    if (!companyId) return;
+    if (
+      !window.confirm(
+        `Tem certeza que deseja encerrar/excluir a vaga "${jobTitle}"? Todas as candidaturas associadas serão removidas.`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingJobId(jobId);
+    setJobFeedback(null);
+    try {
+      await JobApiService.delete(jobId);
+      setJobFeedback({
+        type: "success",
+        message: `Vaga "${jobTitle}" excluída com sucesso do sistema.`,
+      });
+      await reloadJobs(companyId);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erro ao excluir vaga.";
+      setJobFeedback({
+        type: "error",
+        message: msg,
+      });
+    } finally {
+      setDeletingJobId(null);
+    }
+  };
 
   useEffect(() => {
     if (companyId) {
@@ -477,17 +536,37 @@ export const CompanyContainer: React.FC = () => {
       </div>
 
       {/* Seção de Vagas Cadastradas pela Empresa */}
-      <div className="bg-white rounded-2xl border border-line p-7 shadow-xs space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold text-brand-navy">Vagas Abertas pela {company.name}</h3>
+      <div className="bg-white rounded-2xl border border-line p-7 shadow-xs space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-lg font-bold text-brand-navy">Vagas Abertas pela {company.name}</h3>
+            <p className="text-xs text-muted">
+              Gerencie todas as oportunidades divulgadas, edite requisitos, exclua vagas ou avalie candidatos inscritos.
+            </p>
+          </div>
           <button
             type="button"
-            onClick={() => go("vaga")}
-            className="text-xs font-bold text-brand-blue hover:underline cursor-pointer"
+            onClick={() => setIsCreateJobModalOpen(true)}
+            className="px-4 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5 shrink-0"
           >
-            + Publicar outra vaga
+            <BriefcaseIcon className="w-4 h-4" />
+            <span>+ Publicar Nova Vaga</span>
           </button>
         </div>
+
+        {/* Feedback de ações nas vagas */}
+        {jobFeedback && (
+          <div
+            className={`p-3.5 rounded-xl text-xs font-bold flex items-center gap-2 ${
+              jobFeedback.type === "success"
+                ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+                : "bg-red-50 border border-red-200 text-red-700"
+            }`}
+          >
+            <CheckCircle className="w-4 h-4 shrink-0" />
+            <span>{jobFeedback.message}</span>
+          </div>
+        )}
 
         {companyJobs.length === 0 ? (
           <div className="p-8 text-center bg-surface rounded-xl border border-line">
@@ -497,34 +576,189 @@ export const CompanyContainer: React.FC = () => {
             </p>
             <button
               type="button"
-              onClick={() => go("vaga")}
+              onClick={() => setIsCreateJobModalOpen(true)}
               className="mt-4 px-4 py-2 rounded-lg bg-brand-blue text-white text-xs font-bold hover:bg-brand-navy transition-colors cursor-pointer"
             >
               Publicar Primeira Vaga
             </button>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-3">
-            {companyJobs.map((job) => (
-              <div key={job.id} className="p-4 rounded-xl border border-line bg-surface hover:bg-white transition-all">
-                <p className="text-xs font-bold text-brand-blue uppercase">{job.workModel || "Presencial"}</p>
-                <h4 className="text-sm font-extrabold text-brand-navy mt-1">{job.name}</h4>
-                <p className="text-xs text-muted mt-0.5">{job.address || job.location || "São Paulo, SP"}</p>
-                <div className="flex items-center justify-between mt-3 pt-3 border-t border-line text-xs">
-                  <span className="font-semibold text-brand-teal">{job.salaryRange || "A combinar"}</span>
-                  <button
-                    type="button"
-                    onClick={() => (window.location.href = `/vagas/${job.id}`)}
-                    className="text-brand-blue font-bold hover:underline cursor-pointer"
-                  >
-                    Ver Detalhes →
-                  </button>
+          <div className="grid gap-4">
+            {companyJobs.map((job) => {
+              const jobTitle = job.name || job.title || "Vaga Inclusiva";
+              const isDeleting = deletingJobId === job.id;
+              const appCount = typeof job.applicationCount === "number" ? job.applicationCount : 0;
+
+              return (
+                <div
+                  key={job.id}
+                  className="p-5 rounded-2xl border border-line bg-surface/40 hover:bg-white transition-all space-y-4"
+                >
+                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="px-2.5 py-0.5 rounded-md bg-brand-sky text-brand-blue text-[11px] font-bold uppercase">
+                          {job.workModel || "Presencial"}
+                        </span>
+                        {job.type && (
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold">
+                            {job.type}
+                          </span>
+                        )}
+                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
+                          {job.salaryRange || "A combinar"}
+                        </span>
+                      </div>
+
+                      <h4 className="text-base font-extrabold text-brand-navy hover:text-brand-blue transition-colors">
+                        {jobTitle}
+                      </h4>
+
+                      <p className="text-xs text-muted flex items-center gap-1">
+                        <PinIcon className="w-3.5 h-3.5 text-brand-teal shrink-0" />
+                        <span>{job.address || job.location || "Local não informado"}</span>
+                      </p>
+
+                      {job.disabilityType && (
+                        <p className="text-xs text-ink/80 pt-1">
+                          <strong>Foco de inclusão:</strong> {job.disabilityType}
+                        </p>
+                      )}
+
+                      {/* Badges de acessibilidade */}
+                      {Array.isArray(job.accessibilityBadges) && job.accessibilityBadges.length > 0 && (
+                        <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                          {job.accessibilityBadges.map((badge, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded-md bg-white border border-line text-[10px] font-medium text-ink"
+                            >
+                              ✓ {badge}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Lado direito: status de candidatos e ações */}
+                    <div className="flex flex-row md:flex-col items-center md:items-end justify-between md:justify-start gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedJobForCandidates({
+                            id: Number(job.id),
+                            title: jobTitle,
+                          })
+                        }
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                          appCount > 0
+                            ? "bg-brand-sky text-brand-blue hover:bg-brand-blue hover:text-white"
+                            : "bg-surface text-muted hover:text-ink border border-line"
+                        }`}
+                        title="Ver e triar candidatos desta vaga"
+                      >
+                        <span>👥 {appCount} Candidato{appCount === 1 ? "" : "s"}</span>
+                        {appCount > 0 && (
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        )}
+                      </button>
+
+                      <a
+                        href={`/vagas/${job.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] font-semibold text-muted hover:text-brand-blue hover:underline cursor-pointer"
+                      >
+                        Ver página pública ↗
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Barra de Ações Rápidas: Editar, Ver Candidatos e Excluir */}
+                  <div className="pt-3 border-t border-line flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedJobForCandidates({
+                            id: Number(job.id),
+                            title: jobTitle,
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-lg bg-brand-blue text-white hover:bg-brand-navy text-xs font-bold transition-colors cursor-pointer"
+                      >
+                        Ver Candidatos ({appCount})
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedJobForEdit(job)}
+                        className="px-3 py-1.5 rounded-lg border border-line bg-white hover:bg-surface text-xs font-bold text-ink transition-colors cursor-pointer flex items-center gap-1"
+                      >
+                        <span>✎ Editar Vaga</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => handleDeleteJob(Number(job.id), jobTitle)}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold text-red-600 hover:text-red-800 hover:bg-red-50 border border-transparent hover:border-red-200 transition-colors cursor-pointer"
+                    >
+                      {isDeleting ? "Excluindo..." : "🗑 Excluir Vaga"}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
+
+      {/* Modais de Gestão de Vagas */}
+      {selectedJobForEdit && (
+        <EditJobModal
+          job={selectedJobForEdit}
+          isOpen={!!selectedJobForEdit}
+          companyId={company.id}
+          onClose={() => setSelectedJobForEdit(null)}
+          onSuccess={async () => {
+            setJobFeedback({
+              type: "success",
+              message: "Vaga atualizada com sucesso no sistema!",
+            });
+            await reloadJobs(company.id);
+          }}
+        />
+      )}
+
+      {selectedJobForCandidates && (
+        <JobCandidatesModal
+          jobId={selectedJobForCandidates.id}
+          jobTitle={selectedJobForCandidates.title}
+          isOpen={!!selectedJobForCandidates}
+          onClose={() => setSelectedJobForCandidates(null)}
+          onStatusChanged={async () => {
+            await reloadJobs(company.id);
+          }}
+        />
+      )}
+
+      {isCreateJobModalOpen && (
+        <CreateJobModal
+          isOpen={isCreateJobModalOpen}
+          companyId={company.id}
+          companyName={company.name}
+          onClose={() => setIsCreateJobModalOpen(false)}
+          onSuccess={async () => {
+            setJobFeedback({
+              type: "success",
+              message: "Nova vaga inclusiva publicada com sucesso!",
+            });
+            await reloadJobs(company.id);
+          }}
+        />
+      )}
     </div>
   );
 };

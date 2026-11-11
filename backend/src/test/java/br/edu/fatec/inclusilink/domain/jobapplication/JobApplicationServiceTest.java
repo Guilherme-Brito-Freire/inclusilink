@@ -14,6 +14,7 @@ import br.edu.fatec.inclusilink.exception.NotFoundException;
 import br.edu.fatec.inclusilink.repository.CompanyRepository;
 import br.edu.fatec.inclusilink.repository.JobApplicationRepository;
 import br.edu.fatec.inclusilink.repository.JobRepository;
+import br.edu.fatec.inclusilink.repository.NotificationRepository;
 import br.edu.fatec.inclusilink.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,6 +47,9 @@ class JobApplicationServiceTest {
 
     @Mock
     private CompanyRepository companyRepository;
+
+    @Mock
+    private NotificationRepository notificationRepository;
 
     @InjectMocks
     private JobApplicationService jobApplicationService;
