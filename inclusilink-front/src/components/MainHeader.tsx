@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useNavigation } from "../hooks/useNavigation";
 import { useAuth } from "../hooks/useAuth";
 import { useNotifications } from "../hooks/useNotifications";
@@ -14,6 +15,7 @@ export const MainHeader = ({
   go?: (p: Page) => void;
   user?: NavUser;
 }) => {
+  const navigate = useNavigate();
   const { page, go: navGo } = useNavigation();
   const { user: authUser, isAuthenticated } = useAuth();
   const { unreadCount: apiUnread } = useNotifications(isAuthenticated);
@@ -36,9 +38,19 @@ export const MainHeader = ({
     { key: "home", label: "Início" },
     { key: "comunidade", label: "Comunidade" },
     { key: "explorar", label: "Explorar Vagas (GPS)" },
+    { key: "empresas", label: "Empresas Parceiras" },
     { key: "vaga", label: "Divulgar Vaga" },
     { key: "empresa", label: "Minha Empresa" },
   ];
+
+  const handleProfileClick = () => {
+    if (authUser?.id) {
+      navigate(`/perfil/${authUser.id}`);
+      window.scrollTo({ top: 0 });
+    } else {
+      go("perfil");
+    }
+  };
 
   return (
     <header className="bg-white border-b border-line sticky top-0 z-40 w-full">
@@ -122,7 +134,7 @@ export const MainHeader = ({
           {resolvedUser ? (
             <button
               type="button"
-              onClick={() => go("perfil")}
+              onClick={handleProfileClick}
               className="flex items-center gap-3 cursor-pointer"
             >
               <span className="w-10 h-10 rounded-full bg-brand-sky text-brand-blue text-xs font-bold flex items-center justify-center">
@@ -137,7 +149,7 @@ export const MainHeader = ({
           ) : (
             <button
               type="button"
-              onClick={() => go("perfil")}
+              onClick={handleProfileClick}
               className="font-semibold text-brand-blue hover:underline cursor-pointer text-sm whitespace-nowrap"
             >
               Meu Perfil

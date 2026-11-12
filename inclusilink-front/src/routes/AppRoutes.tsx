@@ -12,6 +12,8 @@ import { PostDetailsPage } from "../pages/PostDetailsPage";
 import { ProfilePage } from "../pages/ProfilePage";
 import { SignupPage } from "../pages/SignupPage";
 import { CompanyPage } from "../pages/CompanyPage";
+import { ExploreCompaniesPage } from "../pages/ExploreCompaniesPage";
+import { CompanyDetailsPage } from "../pages/CompanyDetailsPage";
 
 export const AppRoutes = () => (
   <Routes>
@@ -83,6 +85,22 @@ export const AppRoutes = () => (
       element={
         <ProtectedRoute>
           <CompanyPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/empresas"
+      element={
+        <ProtectedRoute>
+          <ExploreCompaniesPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/empresas/:id"
+      element={
+        <ProtectedRoute>
+          <CompanyDetailsPage />
         </ProtectedRoute>
       }
     />

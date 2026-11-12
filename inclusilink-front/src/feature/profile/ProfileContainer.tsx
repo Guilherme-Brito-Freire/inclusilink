@@ -33,6 +33,10 @@ export const ProfileContainer: React.FC = () => {
   const [isLoadingTarget, setIsLoadingTarget] = useState<boolean>(false);
   const [targetError, setTargetError] = useState<string | null>(null);
 
+  const [communityMembers, setCommunityMembers] = useState<UserProfileResponse[]>([]);
+  const [loadingMembers, setLoadingMembers] = useState<boolean>(false);
+  const [memberSearch, setMemberSearch] = useState<string>("");
+
   const [sharedFeedback, setSharedFeedback] = useState(false);
   const [connectFeedback, setConnectFeedback] = useState(false);
 
@@ -102,11 +106,27 @@ export const ProfileContainer: React.FC = () => {
     }
   }, []);
 
+  const loadCommunityMembers = useCallback(async (searchQuery?: string) => {
+    setLoadingMembers(true);
+    try {
+      const list = await UserApiService.getAll(searchQuery);
+      setCommunityMembers(list);
+    } catch {
+      setCommunityMembers([]);
+    } finally {
+      setLoadingMembers(false);
+    }
+  }, []);
+
   useEffect(() => {
     if (isViewingOtherUser && targetIdNum) {
       loadOtherUserProfile(targetIdNum);
     }
   }, [isViewingOtherUser, targetIdNum, loadOtherUserProfile]);
+
+  useEffect(() => {
+    loadCommunityMembers();
+  }, [loadCommunityMembers]);
 
   if (authLoading || isLoadingTarget) {
     return (
@@ -151,9 +171,14 @@ export const ProfileContainer: React.FC = () => {
 
   const userInitials = displayName.slice(0, 2).toUpperCase();
 
+  const activeProfileId = isViewingOtherUser ? targetIdNum : authUser?.id;
+  const canonicalUrl = activeProfileId
+    ? `${window.location.origin}/perfil/${activeProfileId}`
+    : window.location.href;
+
   const handleShare = () => {
     setSharedFeedback(true);
-    navigator.clipboard?.writeText(window.location.href);
+    navigator.clipboard?.writeText(canonicalUrl);
     window.setTimeout(() => setSharedFeedback(false), 2000);
   };
 
@@ -188,14 +213,46 @@ export const ProfileContainer: React.FC = () => {
     <div className="space-y-6">
       {/* Botão de retorno se estiver vendo outro perfil */}
       {isViewingOtherUser && (
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="text-xs font-bold text-brand-blue hover:underline cursor-pointer flex items-center gap-1"
+          >
+            ← Voltar
+          </button>
+          {authUser?.id && (
+            <button
+              type="button"
+              onClick={() => {
+                navigate(`/perfil/${authUser.id}`);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              className="text-xs font-semibold text-brand-teal hover:underline cursor-pointer"
+            >
+              Ir para o Meu Perfil →
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Banner de URL Canônica Compartilhável */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-brand-sky/25 border border-brand-blue/20 rounded-2xl">
+        <div className="space-y-0.5">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-teal">
+            {isViewingOtherUser ? "Link Canônico Deste Perfil" : "Seu Link Canônico de Perfil Público"}
+          </p>
+          <p className="text-xs text-brand-navy font-mono break-all font-semibold">{canonicalUrl}</p>
+        </div>
         <button
           type="button"
-          onClick={() => window.history.back()}
-          className="text-xs font-bold text-brand-blue hover:underline cursor-pointer flex items-center gap-1"
+          onClick={handleShare}
+          className="shrink-0 px-3 py-1.5 rounded-lg bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
         >
-          ← Voltar
+          <ShareIcon className="w-3.5 h-3.5" />
+          <span>{sharedFeedback ? "Link Copiado! ✓" : "Copiar Link Público"}</span>
         </button>
-      )}
+      </div>
 
       {/* Card Principal do Perfil */}
       <div className="rounded-2xl bg-white border border-line p-7 shadow-xs">
@@ -446,6 +503,84 @@ export const ProfileContainer: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* SEÇÃO: Membros da Comunidade InclusiLink (Explore outros perfis) */}
+      <div className="bg-white rounded-2xl border border-line p-6 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-extrabold text-brand-navy">Membros da Comunidade InclusiLink</h3>
+            <p className="text-xs text-muted">
+              Conheça outros profissionais, candidatos e recrutadores na plataforma. Clique para ver o perfil público.
+            </p>
+          </div>
+          <div className="w-full sm:w-64">
+            <input
+              type="text"
+              value={memberSearch}
+              onChange={(e) => {
+                setMemberSearch(e.target.value);
+                loadCommunityMembers(e.target.value);
+              }}
+              placeholder="Buscar por nome ou e-mail..."
+              className="w-full px-3 py-1.5 text-xs rounded-lg border border-line focus:outline-hidden focus:border-brand-blue"
+            />
+          </div>
+        </div>
+
+        {loadingMembers ? (
+          <div className="py-8 flex justify-center">
+            <InclusiSpinner size="sm" label="Carregando membros..." showText />
+          </div>
+        ) : communityMembers.length === 0 ? (
+          <div className="p-6 text-center bg-surface rounded-xl border border-line">
+            <p className="text-xs text-muted">Nenhum membro encontrado com os critérios de busca.</p>
+          </div>
+        ) : (
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
+            {communityMembers
+              .filter((m) => m.id !== activeProfileId)
+              .slice(0, 6)
+              .map((member) => {
+                const initials = (member.username || "U").slice(0, 2).toUpperCase();
+                const isCompany = member.role === "ROLE_COMPANY";
+                return (
+                  <div
+                    key={member.id}
+                    className="p-3 rounded-xl border border-line bg-surface hover:bg-white hover:border-brand-teal/40 transition-all flex flex-col justify-between space-y-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-brand-sky text-brand-blue font-bold text-xs flex items-center justify-center shrink-0">
+                        {initials}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-brand-navy truncate">{member.username}</p>
+                        <p className="text-[11px] text-muted truncate">{member.email}</p>
+                        <span
+                          className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                            isCompany ? "bg-amber-100 text-amber-800" : "bg-brand-sky text-brand-blue"
+                          }`}
+                        >
+                          {isCompany ? "Empresa Parceira" : "Candidato"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigate(`/perfil/${member.id}`);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="w-full py-1.5 rounded-lg border border-line hover:bg-brand-blue hover:text-white hover:border-brand-blue text-[11px] font-bold text-ink text-center transition-colors cursor-pointer"
+                    >
+                      Ver Perfil Público →
+                    </button>
+                  </div>
+                );
+              })}
+          </div>
+        )}
+      </div>
 
       {/* Modal: Minhas Candidaturas */}
       {isApplicationsModalOpen && (

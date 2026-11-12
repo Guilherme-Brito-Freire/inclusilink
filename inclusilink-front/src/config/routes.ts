@@ -13,6 +13,8 @@ export const PAGE_PATHS: Record<Page, string> = {
   perfil: "/perfil",
   vaga: "/vaga",
   empresa: "/empresa",
+  empresas: "/empresas",
+  "empresa-detalhes": "/empresas/1",
 };
 
 export const PATH_TO_PAGE: Record<string, Page> = {
@@ -26,4 +28,5 @@ export const PATH_TO_PAGE: Record<string, Page> = {
   "/perfil": "perfil",
   "/vaga": "vaga",
   "/empresa": "empresa",
+  "/empresas": "empresas",
 };

@@ -10,7 +10,9 @@ export type Page =
   | "cadastro-empresa"
   | "perfil"
   | "vaga"
-  | "empresa";
+  | "empresa"
+  | "empresas"
+  | "empresa-detalhes";
 
 export type AccountRole = "candidato" | "empresa";
 

@@ -428,6 +428,13 @@ export const CompanyContainer: React.FC = () => {
           <div className="flex items-center gap-3">
             <button
               type="button"
+              onClick={() => navigate(`/empresas/${company.id}`)}
+              className="px-3.5 py-2.5 rounded-xl border border-line bg-surface hover:bg-slate-100 text-brand-navy hover:text-brand-blue text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+            >
+              <span>Ver Perfil Público ↗</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setIsCreateJobModalOpen(true)}
               className="px-4 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold transition-colors cursor-pointer flex items-center gap-2 shadow-xs"
             >

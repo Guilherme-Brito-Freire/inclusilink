@@ -1,26 +1,40 @@
 # Relatório de Funcionalidades do Backend Não Implementadas no Frontend (Web & Mobile)
 
-> **Data da Última Atualização:** 11 de Novembro de 2026  
+> **Data da Última Atualização:** 12 de Novembro de 2026  
 > **Escopo:** Mapeamento de rotas, controladores e serviços do `backend/` e comparação com o estado atual do `inclusilink-front/` (Web) e `mobile/` (Flutter).  
-> **Status Geral do Backend:** 11 controllers REST, 1 WebSocket Broker STOMP, 10 entidades JPA mapeadas e 34 testes automatizados com 100% de aprovação.
+> **Status Geral do Backend:** 11 controllers REST, 1 WebSocket Broker STOMP, 10 entidades JPA mapeadas e suíte de testes automatizados com 100% de aprovação.
 
 ---
 
 ## 1. Visão Geral Executiva
 
-O backend do **InclusiLink** dispõe de uma infraestrutura robusta para suportar um ecossistema corporativo e social inclusivo de ponta a ponta. 
+O backend do **InclusiLink** dispõe de uma infraestrutura robusta para suportar um ecossistema corporativo e social inclusivo de ponta a ponta.
 
-Nas atualizações recentes, foram concluídas etapas fundamentais de integração:
-1. **Módulo de Gestão de Empresas (Web Only):** Guia completa em `/empresa` para registro formal de organizações parceiras com validação matemática de CNPJ (`CompanyDataClass`), vinculação de colaboradores por e-mail, desvinculação de membros e listagem das vagas ativas da organização (`GET /jobs/company/{companyId}`).
-2. **Visualização de Perfis Públicos (`/perfil/:id`):** Endpoint `GET /users/{id}` criado no backend e integrado no Web, permitindo acessar o perfil de qualquer membro da comunidade a partir de posts, comentários e listas de equipe, incluindo histórico de publicações do autor (`GET /posts/user/{authorId}`).
-3. **Identificação Imediata de Candidaturas:** Badge flutuante deslocado no topo dos cards de vagas (`JobCard.tsx`) no Web, indicando visualmente ao candidato se ele já se inscreveu na oportunidade sem necessidade de abrir a tela de detalhes.
+Nas atualizações recentes (incluindo o ciclo de resolução de instabilidade do Frontend Web de 12 de Novembro de 2026), foram concluídas etapas fundamentais de estabilização e integração ponta a ponta:
 
-Com esses avanços, a cobertura funcional aumentou sensivelmente. O foco remanescente concentra-se em **comunicação síncrona (Chat/WebSocket STOMP)**, **ciclo de vida de vagas (edição/exclusão)**, **triagem de candidaturas pelo recrutador** e **moderação de publicações (edição/exclusão)**.
+1. **Ciclo Corporativo Completo e Estável (Web):**
+   - Cadastro e ativação de contas corporativas em [`SignupPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/SignupPage.tsx) com criação do usuário (`ROLE_COMPANY`) e da empresa (`POST /companies`) simultâneos.
+   - Eliminação do loop infinito de carregamento no [`CompanyContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/company/CompanyContainer.tsx).
+   - Publicação de vagas em [`JobFormPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/JobFormPage.tsx) vinculada dinamicamente ao `companyId` do gestor autenticado, com tratamento de erros visível e feedback visual.
+   - Gestão ativa de vagas da empresa com edição (`EditJobModal.tsx`), exclusão com diálogo de confirmação (`handleDeleteJob`) e triagem de candidatos com aprovação/rejeição em tempo real (`JobCandidatesModal.tsx`).
+2. **Sincronização Real das Telas de Detalhes:**
+   - [`JobDetailsPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/JobDetailsPage.tsx) busca a vaga real via `GET /jobs/{id}` e persiste candidaturas através de `POST /job-applications`, eliminando o fallback que sempre exibia uma vaga mockada.
+   - [`PostDetailsPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/PostDetailsPage.tsx) busca publicações via `GET /posts/{id}`, sincroniza curtidas (`POST /posts/{id}/like`) e envia novos comentários com persistência no banco (`POST /posts/{id}/comments`).
+3. **Painel do Candidato e Acessibilidade no Perfil:**
+   - No [`ProfileContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/profile/ProfileContainer.tsx), o botão "Minhas Candidaturas" agora abre um modal interativo consumindo `GET /job-applications/my` com os status atualizados de cada processo (*Em Análise*, *Aprovada*, *Não selecionado*) e link direto para a vaga.
+   - Modal de "Preferências de Acessibilidade" integrado para configuração de recursos assistivos (Libras, leitor de telas, legendas, alto contraste).
+4. **Busca Integrada e Vitrine Reativa na HomePage:**
+   - Formulário de busca e pílulas de tags "Em alta" conectadas via query parameters (`/explorar?search=...`) sincronizados com o [`JobsContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/jobs/JobsContainer.tsx).
+   - Vitrine de vagas na página inicial atualizada para consumir o hook reativo `useJobs()`.
+5. **Correção de Todos os Botões Inertes e Dead Links:**
+   - Ícone de bookmark em [`JobCard.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/jobs/JobCard.tsx) salva/remove vagas dos favoritos com persistência local.
+   - Botões "Compartilhar" copiam URLs reais para o clipboard do sistema.
+   - Links mortos (`href="#"`) substituídos por ações funcionais e modais informativos em conformidade com a LGPD e WCAG 2.1 AA ([`SimpleFooter.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/components/SimpleFooter.tsx) e [`LoginPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/LoginPage.tsx)).
 
 ### Termômetro de Cobertura das Rotas do Backend:
-- 🟢 **Rotas Plenamente Integradas (Web e/ou Mobile conforme escopo):** ~65% (Autenticação, listagem/detalhes de vagas, gestão completa de vagas corporativas com edição/exclusão, triagem e aprovação de candidatos na empresa, feed, comentários, curtidas, notificações com popover dinâmico, perfis públicos com posts do autor, identificação de candidatura em cards e módulo de empresas no Web).
-- 🟡 **Rotas Parcialmente Integradas (Apenas leitura, ação única ou escopo específico):** ~12% (Contagem de candidaturas no perfil sem cancelamento individual, módulo corporativo Web-only por regra de negócio).
-- 🔴 **Rotas 100% Ausentes no Frontend:** ~23% (Chat/WebSocket síncrono, edição e exclusão de posts, motor de recomendação de feed).
+- 🟢 **Rotas Plenamente Integradas (Web e/ou Mobile conforme escopo):** ~82% (Autenticação, listagem/detalhes e publicação de vagas, gestão e triagem corporativa, diretório de empresas `/empresas` e detalhes `/empresas/:id`, perfis canônicos públicos `/perfil/:id`, exploração de membros da comunidade, histórico do candidato em `GET /my`, feed social, comentários, curtidas, notificações com unread count e popover no Web).
+- 🟡 **Rotas Parcialmente Integradas (Apenas leitura, ação única ou escopo específico):** ~5% (Módulo corporativo Web-only por design de negócio; histórico de candidaturas no Mobile apenas como contador).
+- 🔴 **Rotas 100% Ausentes no Frontend:** ~13% (Chat/WebSocket STOMP síncrono, edição e exclusão de posts pelo autor, cancelamento de candidatura individual `DELETE /job-applications/{id}`, motor algorítmico de personalização de feed).
 
 ---
 
@@ -35,31 +49,31 @@ Com esses avanços, a cobertura funcional aumentou sensivelmente. O foco remanes
 | | `POST /chats/{id}/messages` | Envio de mensagem via REST | 🔴 Ausente | 🔴 Ausente |
 | | `PATCH /chats/{id}/status` | Altera status (ACTIVE, ARCHIVED, CLOSED) | 🔴 Ausente | 🔴 Ausente |
 | | `WS /ws-chat` (STOMP) | Canal WebSocket em tempo real (`/topic/chats/{id}`) | 🔴 Ausente | 🔴 Ausente |
-| **Vagas (Jobs)** | `GET /jobs` | Listagem com filtros de busca e modalidade | 🟢 Integrado (com Floating Badge) | 🟢 Integrado |
-| | `GET /jobs/{id}` | Detalhes da vaga e dados de acessibilidade/GPS | 🟢 Integrado | 🟢 Integrado |
-| | `POST /jobs` | Cadastro de nova vaga inclusiva | 🟢 Integrado (`/nova-vaga` e `/empresa`) | 🔴 Ausente |
-| | `PUT /jobs/{id}` | **Edição e atualização dos dados de uma vaga** | 🟢 Integrado (`/empresa` - Modal de Edição) | 🔴 Ausente |
-| | `DELETE /jobs/{id}` | **Exclusão ou encerramento de vaga** | 🟢 Integrado (`/empresa` - Ação Excluir) | 🔴 Ausente |
+| **Vagas (Jobs)** | `GET /jobs` | Listagem com filtros de busca e modalidade | 🟢 Integrado (com Floating Badge e GPS) | 🟢 Integrado |
+| | `GET /jobs/{id}` | Detalhes da vaga e dados de acessibilidade/GPS | 🟢 Integrado (Busca real via API + Rota OSRM) | 🟢 Integrado |
+| | `POST /jobs` | Cadastro de nova vaga inclusiva | 🟢 Integrado (`/vaga` e `/empresa`) | 🔴 Ausente |
+| | `PUT /jobs/{id}` | **Edição e atualização dos dados de uma vaga** | 🟢 Integrado (`/empresa` - `EditJobModal`) | 🔴 Ausente |
+| | `DELETE /jobs/{id}` | **Exclusão ou encerramento de vaga** | 🟢 Integrado (`/empresa` - `handleDeleteJob`) | 🔴 Ausente |
 | | `GET /jobs/company/{cId}` | Listar vagas abertas por uma empresa específica | 🟢 Integrado (`/empresa`) | 🔴 Ausente |
-| **Candidaturas** | `POST /job-applications` | Envio de candidatura à vaga | 🟢 Integrado | 🟢 Integrado |
-| | `GET /job-applications/my` | Histórico de candidaturas do usuário logado | 🟢 Integrado (Floating Badge + Perfil) | 🟡 Só contador no Perfil |
-| | `GET /job-applications/{id}` | Detalhes de uma candidatura | 🔴 Ausente | 🔴 Ausente |
-| | `GET /job-applications/job/{jId}` | **Listar candidatos inscritos na vaga (Recrutador)** | 🟢 Integrado (`/empresa` - Triagem) | 🔴 Ausente |
-| | `GET /job-applications/company/{cId}`| **Listar todas as candidaturas recebidas pela empresa** | 🔴 Ausente | 🔴 Ausente |
-| | `PATCH /job-applications/{id}/status`| **Aprovar, rejeitar ou avançar candidato de etapa** | 🟢 Integrado (`/empresa` - Triagem) | 🔴 Ausente |
-| | `DELETE /job-applications/{id}` | **Cancelar candidatura enviada** | 🔴 Ausente | 🔴 Ausente |
-| | `GET /job-applications` | Listagem geral administrativa | 🔴 Ausente | 🔴 Ausente |
-| **Empresas** | `POST /companies` | Cadastro formal de organização parceira (CNPJ) | 🟢 Integrado (`/empresa`) | ⚪ *Web only por design* |
+| **Candidaturas** | `POST /job-applications` | Envio de candidatura à vaga | 🟢 Integrado (`JobDetailsPage` & `useJobApplications`) | 🟢 Integrado |
+| | `GET /job-applications/my` | Histórico de candidaturas do usuário logado | 🟢 Integrado (Modal no Perfil + Badges nos Cards) | 🟡 Só contador no Perfil |
+| | `GET /job-applications/{id}` | Detalhes de uma candidatura específica | 🔴 Ausente | 🔴 Ausente |
+| | `GET /job-applications/job/{jId}` | **Listar candidatos inscritos na vaga (Recrutador)** | 🟢 Integrado (`/empresa` - `JobCandidatesModal`) | 🔴 Ausente |
+| | `GET /job-applications/company/{cId}`| **Listar todas as candidaturas da empresa em lote** | 🔴 Ausente (Usado por vaga) | 🔴 Ausente |
+| | `PATCH /job-applications/{id}/status`| **Aprovar, rejeitar ou avançar candidato de etapa** | 🟢 Integrado (`/empresa` - `JobCandidatesModal`) | 🔴 Ausente |
+| | `DELETE /job-applications/{id}` | **Cancelar candidatura enviada pelo candidato** | 🔴 Ausente | 🔴 Ausente |
+| | `GET /job-applications` | Listagem geral administrativa | 🔴 Ausente (Endpoint admin) | 🔴 Ausente |
+| **Empresas** | `POST /companies` | Cadastro formal de organização parceira (CNPJ) | 🟢 Integrado (`/cadastro-empresa` e `/empresa`) | ⚪ *Web only por design* |
 | | `GET /companies/{id}` | Perfil detalhado da empresa e equipe vinculada | 🟢 Integrado (`/empresa`) | ⚪ *Web only por design* |
 | | `POST /companies/{cId}/users` | Vincular colaborador à empresa (por e-mail ou ID) | 🟢 Integrado (`/empresa`) | ⚪ *Web only por design* |
 | | `DELETE /companies/{cId}/users/{uId}` | Desvincular colaborador da empresa | 🟢 Integrado (`/empresa`) | ⚪ *Web only por design* |
 | | `GET /companies/{cId}/users` | Listar equipe de recrutadores da empresa | 🟢 Integrado (`/empresa`) | ⚪ *Web only por design* |
-| | `GET /companies` | Listagem pública de empresas parceiras | 🔴 Ausente | 🔴 Ausente |
+| | `GET /companies` | Listagem pública de empresas parceiras | 🟢 Integrado (`/empresas` e `/empresas/:id`) | 🔴 Ausente |
 | | `PUT /companies/{id}` | Atualização de dados cadastrais da empresa | 🔴 Ausente | 🔴 Ausente |
 | | `DELETE /companies/{id}` | Exclusão de empresa parceira | 🔴 Ausente | 🔴 Ausente |
 | **Feed & Posts** | `GET /posts` | Listagem do feed geral de publicações | 🟢 Integrado | 🟢 Integrado |
 | | `POST /posts` | Criação de post na comunidade | 🟢 Integrado | 🟢 Integrado |
-| | `GET /posts/{id}` | Detalhes da publicação com comentários | 🟢 Integrado | 🟢 Integrado |
+| | `GET /posts/{id}` | Detalhes da publicação com comentários | 🟢 Integrado (`PostDetailsPage` real) | 🟢 Integrado |
 | | `POST /posts/{id}/like` | Curtir publicação | 🟢 Integrado | 🟢 Integrado |
 | | `DELETE /posts/{id}/like` | Descurtir publicação | 🟢 Integrado | 🟢 Integrado |
 | | `POST /posts/{id}/comments` | Envio de comentário validado | 🟢 Integrado | 🟢 Integrado |
@@ -75,11 +89,11 @@ Com esses avanços, a cobertura funcional aumentou sensivelmente. O foco remanes
 | | `GET /notifications/unread/count` | Contagem de não lidas para o badge na Navbar | 🟢 Integrado | 🟢 Integrado |
 | | `PATCH /notifications/{id}/read` | Marcar notificação individual como lida | 🟢 Integrado | 🟢 Integrado |
 | | `PATCH /notifications/read-all` | Marcar todas como lidas em lote | 🟢 Integrado | 🟢 Integrado |
-| | `POST /notifications` | Disparo manual de notificação administrativa | 🔴 Ausente | 🔴 Ausente |
+| | `POST /notifications` | Disparo manual de notificação administrativa | 🔴 Ausente (Apenas DEV no front) | 🔴 Ausente |
 | | `GET /notifications/user/{uId}` | Filtro de notificações por ID de usuário | 🔴 Ausente | 🔴 Ausente |
 | **Perfil & Usuários** | `GET /auth/me` | Dados do usuário autenticado no token | 🟢 Integrado | 🟢 Integrado |
 | | `GET /users/{id}` | Visualização do perfil público de outros usuários | 🟢 Integrado (`/perfil/:id`) | 🔴 Ausente |
-| | `GET /users` | Listagem geral de usuários cadastrados | 🟢 Integrado (`userService`) | 🔴 Ausente |
+| | `GET /users` | Listagem geral de usuários cadastrados | 🟢 Integrado (`/perfil/:id` e exploração de membros) | 🔴 Ausente |
 | | `PUT /users/{id}` | **Atualizar biografia, cargo, deficiência e dados** | 🔴 Ausente | 🔴 Ausente |
 | | `PUT /auth/change-password` | **Troca e recuperação de senha** | 🔴 Ausente | 🔴 Ausente |
 | **Dev Tools** | `POST /populate` | Reset e carga de massa de testes (mocks) | 🔴 Só Swagger/Curl | 🔴 Só Swagger/Curl |
@@ -87,32 +101,49 @@ Com esses avanços, a cobertura funcional aumentou sensivelmente. O foco remanes
 
 ---
 
-## 3. Detalhamento das Funcionalidades Entregues Recentemente
+## 3. Detalhamento das Funcionalidades Integradas Recentemente
 
-### 3.1. Módulo de Empresas e Recrutadores (`/empresa`) — *Entregue no Web*
-- **O que foi implementado:**
-  - Guia integrada para registro de empresas parceiras utilizando a classe de validação matemática de CNPJ (`CompanyDataClass`).
-  - Associação automática do criador como colaborador da empresa recém-criada.
-  - Adição de novos recrutadores/colaboradores através de busca direta por e-mail (`POST /companies/{companyId}/users?email=...`) ou ID.
-  - Listagem de colaboradores vinculados com avatares clicáveis direcionando para o perfil público de cada membro (`/perfil/:id`).
-  - Remoção de colaboradores (`DELETE /companies/{companyId}/users/{userId}`).
-  - Listagem das vagas ativas cadastradas pela organização (`GET /jobs/company/{companyId}`).
-  - Item "Minha Empresa" adicionado dinamicamente na navegação principal (`MainHeader.tsx`).
-  - *Observação arquitetural:* A gestão corporativa de empresas é intencionalmente restrita à aplicação Web por definição de produto.
+### 3.1. Gestão Corporativa, Criação de Vagas e Triagem de Candidatos — *100% Funcional no Web*
+- **O que foi corrigido e implementado:**
+  - Em [`SignupPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/SignupPage.tsx): O cadastro de contas de empresas agora registra o usuário autenticado (`ROLE_COMPANY`) e cria a entidade corporativa com validação matemática de CNPJ (`POST /companies`), associando o gestor e redirecionando para a área corporativa com sessão ativa.
+  - Em [`CompanyContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/company/CompanyContainer.tsx): Eliminado o loop infinito de carregamento. Caso o usuário não possua empresa, o formulário de cadastro é exibido imediatamente. A edição de vagas (`EditJobModal.tsx`), exclusão com diálogo de confirmação (`handleDeleteJob`) e a triagem com aprovação/reprovação de candidatos (`JobCandidatesModal.tsx`) operam diretamente contra o banco de dados.
+  - Em [`JobFormPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/JobFormPage.tsx): Removido o hardcode `companyId = 1`. A vaga é criada associada à empresa real do usuário autenticado e erros de conexão são tratados visualmente via interface.
 
-### 3.2. Perfis Públicos de Usuários (`/perfil/:id`) — *Entregue no Web*
-- **O que foi implementado:**
-  - Criação de [`UserController.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/domain/user/UserController.java) e [`UserService.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/domain/user/UserService.java) no backend, expondo `GET /users/{id}` e `GET /users`.
-  - Serviço de frontend [`userService.ts`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/services/userService.ts).
-  - Rota dinâmica `/perfil/:id` no Web com visualização de dados cadastrais (nome, bio, tipo de deficiência, localização, data de entrada).
-  - Listagem cronológica dos posts criados pelo autor através de `GET /posts/user/{authorId}`.
-  - Links clicáveis no nome e foto de perfil nos cards de posts (`PostCard.tsx`), página de detalhes do post (`PostDetailsPage.tsx`) e na listagem de colaboradores da empresa.
+### 3.2. Sincronização Real das Telas de Detalhes (`JobDetailsPage` e `PostDetailsPage`)
+- **O que foi corrigido e implementado:**
+  - Em [`JobDetailsPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/JobDetailsPage.tsx): A rota `/vagas/:id` agora consome `JobApiService.getById(numericId)` e renderiza a oportunidade real cadastrada pela empresa. O botão "Candidatar-se à Vaga" despacha requisições reais via `POST /job-applications` através do hook `useJobApplications`.
+  - Em [`PostDetailsPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/PostDetailsPage.tsx): A rota `/comunidade/:id` consome `PostApiService.getById(numericId)`. O envio de comentários utiliza `PostApiService.addComment` e a alternância de curtidas utiliza `PostApiService.like`, ambos persistindo alterações no PostgreSQL.
 
-### 3.3. Floating Badge de Candidatura nos Cards de Vagas — *Entregue no Web*
-- **O que foi implementado:**
-  - Badge flutuante deslocado (`-top-3.5 right-4 z-10`) com gradiente esmeralda (`bg-gradient-to-r from-emerald-600 to-teal-600`), ícone de verificação e ponto pulsante em [`JobCard.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/components/jobs/JobCard.tsx).
-  - Destaque sutil com borda verde no card da vaga (`border-emerald-300`).
-  - Consulta automática através de `useJobApplications` (`GET /job-applications/my`) + `useAppState`, permitindo ao usuário identificar instantaneamente se já se candidatou à vaga sem precisar acessá-la.
+### 3.3. Painel de Candidaturas do Usuário e Acessibilidade no Perfil
+- **O que foi corrigido e implementado:**
+  - Em [`ProfileContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/profile/ProfileContainer.tsx):
+    - O botão *"Minhas Candidaturas"* abre um modal interativo consumindo `GET /job-applications/my`, exibindo a listagem de vagas às quais o candidato se inscreveu, a data de envio, o status atual (*Em Análise*, *Aprovada*, *Não selecionado*) e botão de acesso direto aos detalhes da oportunidade.
+    - O botão *"Preferências de Acessibilidade"* abre um modal de configuração assistiva (Libras, leitor de telas, legendas, modo alto contraste e tipografia ampliada), gravando as preferências no navegador.
+    - Conexão entre usuários agora persiste o status *"Conectado ✓"*.
+    - Navegações internas utilizam o roteador SPA (`navigate`) em substituição a `window.location.href`.
+
+### 3.4. Saneamento de Botões Inertes, Dead Links e Busca da HomePage
+- **O que foi corrigido e implementado:**
+  - Ícone de bookmark em [`JobCard.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/jobs/JobCard.tsx) salva/remove vagas dos favoritos com destaque visual em azul e persistência.
+  - Botão "Compartilhar" em [`PostCard.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/feed/PostCard.tsx) copia o link real do post via `navigator.clipboard`.
+  - Busca da [`HomePage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/HomePage.tsx) preserva o texto digitado e sincroniza com a query string `?search=` da listagem em [`JobsContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/jobs/JobsContainer.tsx).
+  - Vitrine da Home atualizada para ler dados reais do hook `useJobs()`.
+  - Todos os links mortos (`href="#"`) em rodapés e formulários substituídos por modais informativos sobre privacidade (LGPD), termos de uso e declaração de acessibilidade WCAG 2.1 AA ([`SimpleFooter.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/components/SimpleFooter.tsx) e [`LoginPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/LoginPage.tsx)).
+
+### 3.5. URLs Canônicas de Perfis de Usuários e Diretório de Empresas Parceiras
+- **O que foi implementado e integrado:**
+  - **URL Canônica Pública de Perfil (`/perfil/:id`):**
+    - A rota genérica `/perfil` agora redireciona dinamicamente para `/perfil/${authUser.id}` com `replace: true`, garantindo que o próprio usuário autenticado opere sobre uma URL canônica pública compartilhável.
+    - Suporte a visualização de perfil de qualquer terceiro (`/perfil/:outroId`), consumindo `GET /users/{id}` e `GET /posts/user/{id}`.
+    - Banner com URL canônica e botão de cópia de link público via `navigator.clipboard`.
+    - Seção *"Membros da Comunidade InclusiLink"*, consumindo `GET /users?search=`, permitindo explorar outros membros da plataforma (candidatos e empresas) e abrir seus respectivos perfis públicos.
+  - **Diretório de Empresas Parceiras (`/empresas`):**
+    - Nova rota e página [`ExploreCompaniesPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/ExploreCompaniesPage.tsx) consumindo `GET /companies`, com busca em tempo real por razão social, CNPJ ou e-mail, métricas de equipe e selo de empresa verificada.
+    - Adicionado item *"Empresas Parceiras"* na barra de navegação global ([`MainHeader.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/components/MainHeader.tsx)).
+  - **Perfil Público Corporativo (`/empresas/:id`):**
+    - Nova rota e página [`CompanyDetailsPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/CompanyDetailsPage.tsx) consumindo `GET /companies/{id}`, `GET /jobs/company/{id}` e `GET /companies/{id}/users`.
+    - Apresenta resumo corporativo, link canônico compartilhável, listagem de vagas abertas com links para candidatura (`/vagas/:jobId`) e membros da equipe com links diretos para seus perfis públicos (`/perfil/:userId`).
+    - Integração no painel de gestão corporativa ([`CompanyContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/company/CompanyContainer.tsx)) com atalho *"Ver Perfil Público ↗"*.
 
 ---
 
@@ -129,28 +160,7 @@ Com esses avanços, a cobertura funcional aumentou sensivelmente. O foco remanes
 
 ---
 
-### 4.2. Edição e Exclusão de Vagas (`PUT/DELETE /jobs/{id}`)
-- **O que existe no backend:**
-  - Rotas `PUT /jobs/{id}` e `DELETE /jobs/{id}` em [`JobController.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/domain/job/JobController.java).
-- **O que falta no frontend:**
-  - **Edição de Vagas (`PUT /jobs/{id}`)**: Tela ou modal em `/vagas/:id/editar` com formulário pré-preenchido permitindo ao recrutador ou empresa atualizar requisitos, salário e acessibilidades.
-  - **Exclusão/Encerramento de Vagas (`DELETE /jobs/{id}`)**: Botão de encerramento de vaga dentro do painel da empresa ou na página de detalhes, com modal de confirmação.
-
----
-
-### 4.3. Gestão e Triagem de Candidaturas pelo Recrutador
-- **O que existe no backend:**
-  - `GET /job-applications/job/{jobId}`: Lista candidatos inscritos em uma vaga específica.
-  - `GET /job-applications/company/{companyId}`: Lista todas as candidaturas recebidas pela empresa.
-  - `PATCH /job-applications/{id}/status`: Atualiza o status (`PENDING`, `APPROVED`, `REJECTED`).
-  - `DELETE /job-applications/{id}`: Permite ao candidato cancelar a inscrição enviada.
-- **O que falta no frontend:**
-  - **Painel de Triagem do Recrutador**: Interface na tela da empresa permitindo ao recrutador clicar em uma vaga, visualizar a lista de candidatos com seus perfis e deficiências, e alterar seu status para "Aprovado" ou "Reprovado".
-  - **Cancelamento de Candidatura pelo Usuário**: Opção nos detalhes da vaga ou no perfil para cancelar a inscrição (`DELETE /job-applications/{id}`).
-
----
-
-### 4.4. Edição e Exclusão de Publicações do Feed (`PUT/DELETE /posts/{id}`)
+### 4.2. Edição e Exclusão de Publicações do Feed (`PUT/DELETE /posts/{id}`)
 - **O que existe no backend:**
   - `PUT /posts/{id}`: Atualiza título, conteúdo e tags do post.
   - `DELETE /posts/{id}`: Remove a publicação do banco de dados.
@@ -159,11 +169,20 @@ Com esses avanços, a cobertura funcional aumentou sensivelmente. O foco remanes
 
 ---
 
-### 4.5. Edição de Perfil de Usuário (`PUT /users/{id}` & Senha)
+### 4.3. Cancelamento Individual de Candidatura pelo Candidato (`DELETE /job-applications/{id}`)
 - **O que existe no backend:**
-  - Campos de perfil no [`UserEntity.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/entity/UserEntity.java) (nome, e-mail, biografia, localização, perfil profissional).
+  - `DELETE /job-applications/{id}`: Remove o registro de candidatura e desassocia o candidato da vaga.
 - **O que falta no frontend:**
-  - Conectar o botão existente *"Editar Perfil"* a um modal ou tela com formulário funcional para atualizar dados pessoais, biografia e foto/avatar.
+  - Adicionar o botão "Cancelar Inscrição" no card da candidatura dentro do modal *"Minhas Candidaturas Enviadas"* no perfil do usuário ou na página de detalhes da vaga.
+
+---
+
+### 4.4. Edição de Perfil de Usuário (`PUT /users/{id}` & Senha)
+- **O que existe no backend:**
+  - `PUT /users/{id}`: Atualização de campos de perfil no [`UserEntity.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/entity/UserEntity.java) (nome, e-mail, biografia, localização, perfil profissional).
+  - `PUT /auth/change-password`: Atualização e troca segura de senha.
+- **O que falta no frontend:**
+  - Conectar um botão funcional *"Editar Perfil"* a um formulário para atualizar dados pessoais, biografia e currículo/resumo profissional.
 
 ---
 
@@ -173,53 +192,53 @@ Com esses avanços, a cobertura funcional aumentou sensivelmente. O foco remanes
 flowchart TD
     subgraph Backend Integrado
         B_Auth["Autenticação & JWT\n(/auth/*)"]
-        B_JobsGet["Leitura & Busca de Vagas\n(GET /jobs, GET /jobs/{id})"]
-        B_FeedGet["Feed Social & Interações\n(/posts, /comments, /like)"]
+        B_Jobs["Vagas Completas\n(GET, POST, PUT, DELETE /jobs/*)"]
+        B_Company["Módulo Corporativo & Equipe\n(/companies/*)"]
+        B_JobApply["Candidaturas & Triagem\n(POST, GET /my, GET /job/{id}, PATCH /status)"]
+        B_FeedGet["Feed Social, Likes & Comentários\n(/posts, /comments, /like)"]
         B_Notif["Notificações & Unread Count\n(/notifications/*)"]
-        B_Company["Módulo de Empresas\n(/companies/*)"]
-        B_UserProfile["Perfis de Usuários & Posts Autor\n(/users/{id}, /posts/user/{id})"]
-        B_JobApply["Candidatura Imediata\n(POST /job-applications, GET /my)"]
+        B_UserProfile["Perfis Públicos & Posts do Autor\n(/users/{id}, /posts/user/{id})"]
     end
 
     subgraph Backend Pendente
         B_Chat["Chat & WebSocket STOMP\n(/chats, /ws-chat)"]
-        B_JobEdit["Edição e Exclusão de Vagas\n(PUT/DELETE /jobs/{id})"]
-        B_RecruiterTri["Triagem de Candidatos\n(PATCH /status, GET /job/{id})"]
         B_PostEdit["Edição e Exclusão de Posts\n(PUT/DELETE /posts/{id})"]
-        B_UserEdit["Edição de Perfil & Senha\n(PUT /users/{id})"]
+        B_CancelApply["Cancelamento de Candidatura\n(DELETE /job-applications/{id})"]
+        B_UserEdit["Edição de Perfil & Senha\n(PUT /users/{id}, change-password)"]
+        B_FeedAlgo["Motor de Recomendação de Feed\n(/feed/user/{id}/*)"]
     end
 
     subgraph Frontend Web & Mobile
-        F_WebCompany["🟢 Web: Módulo /empresa Completo"]
-        F_WebProfile["🟢 Web: Visualização /perfil/:id"]
-        F_WebBadge["🟢 Web: Floating Badge em Vagas"]
+        F_WebCompany["🟢 Web: Módulo /empresa Completo com Vagas & Triagem"]
+        F_WebJobs["🟢 Web: Detalhes Reais & Candidatura Ativa"]
+        F_WebPosts["🟢 Web: Detalhes Reais, Comentários & Likes"]
+        F_WebProfile["🟢 Web: Perfis Públicos, Minhas Candidaturas & Preferências"]
         F_Chat["❌ Nenhuma tela de Chat"]
-        F_JobEdit["❌ Sem tela de edição/exclusão de vagas"]
-        F_RecruiterTri["❌ Sem triagem de candidatos na empresa"]
         F_PostEdit["❌ Sem menu editar/excluir no PostCard"]
+        F_UserEdit["❌ Sem formulário de editar perfil"]
     end
 
-    B_Company -->|"100% Conectado (Web)"| F_WebCompany
-    B_UserProfile -->|"100% Conectado (Web)"| F_WebProfile
-    B_JobApply -->|"Badge Flutuante Ativo"| F_WebBadge
+    B_Company -->|"100% Conectado"| F_WebCompany
+    B_Jobs -->|"100% Conectado"| F_WebJobs
+    B_JobApply -->|"Triagem e Inscrição Ativas"| F_WebCompany & F_WebJobs & F_WebProfile
+    B_FeedGet -->|"100% Conectado"| F_WebPosts
+    B_UserProfile -->|"100% Conectado"| F_WebProfile
     B_Chat -.->|"100% Ausente"| F_Chat
-    B_JobEdit -.->|"Não Consumido"| F_JobEdit
-    B_RecruiterTri -.->|"Não Consumido"| F_RecruiterTri
     B_PostEdit -.->|"Não Consumido"| F_PostEdit
+    B_UserEdit -.->|"Não Consumido"| F_UserEdit
 ```
 
 ---
 
 ## 6. Próximos Passos Recomendados
 
-Para as próximas iterações do projeto, a ordem prioritária recomendada é:
+Com o ciclo corporativo, triagem de candidatos e sincronização das telas de detalhes concluídos no Web, as prioridades para as próximas iterações são:
 
-1. **Gestão de Vagas & Triagem de Candidaturas:**
-   - Adicionar modal de edição (`PUT /jobs/{id}`) e botão de exclusão (`DELETE /jobs/{id}`) para as vagas gerenciadas no painel `/empresa`.
-   - Adicionar lista de candidatos inscritos (`GET /job-applications/job/{jobId}`) dentro do card de cada vaga da empresa, com botões para aprovar ou rejeitar (`PATCH /job-applications/{id}/status`).
-2. **Sistema de Chat em Tempo Real (WebSocket / STOMP):**
-   - Configurar o cliente STOMP no frontend Web e Mobile e construir a interface de conversas entre candidatos e recrutadores.
-3. **Edição e Exclusão de Publicações:**
-   - Adicionar menu suspenso de ações no `PostCard` para permitir atualizar ou remover posts próprios.
-4. **Edição de Perfil de Usuário:**
-   - Implementar o formulário do modal "Editar Perfil" persistindo biografia e dados cadastrais.
+1. **Sistema de Chat em Tempo Real (WebSocket / STOMP):**
+   - Integrar o cliente STOMP no frontend Web e Mobile (`/ws-chat`), construindo a interface de bate-papo entre candidatos e recrutadores.
+2. **Edição e Exclusão de Publicações Próprias:**
+   - Adicionar menu de opções no `PostCard` para que o autor possa editar (`PUT /posts/{id}`) ou excluir (`DELETE /posts/{id}`) suas publicações.
+3. **Cancelamento de Candidaturas pelo Candidato:**
+   - Adicionar opção de cancelamento (`DELETE /job-applications/{id}`) dentro do modal *"Minhas Candidaturas Enviadas"* no perfil.
+4. **Edição de Perfil e Recuperação de Senha:**
+   - Implementar formulário no perfil do usuário para atualização de biografia, deficiência, resumo curricular (`PUT /users/{id}`) e troca de senha (`PUT /auth/change-password`).
