@@ -42,6 +42,8 @@ export const PostCard = ({
   };
 
   const handleShare = () => {
+    const postUrl = `${window.location.origin}/comunidade/${post.id}`;
+    navigator.clipboard?.writeText(postUrl);
     setSharedFeedback(true);
     window.setTimeout(() => setSharedFeedback(false), 2000);
   };
@@ -53,7 +55,7 @@ export const PostCard = ({
         <div
           onClick={() => {
             const authorId = post.authorId || 1;
-            window.location.href = `/perfil/${authorId}`;
+            navigate(`/perfil/${authorId}`);
           }}
           className="flex items-center gap-3 cursor-pointer group"
           title={`Ver perfil de ${post.authorName}`}

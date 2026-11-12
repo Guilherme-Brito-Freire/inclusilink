@@ -1,11 +1,15 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useJobApplications } from "../../hooks/useJobApplications";
 import { useNavigation } from "../../hooks/useNavigation";
 import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
 import { UserApiService, type UserProfileResponse } from "../../services/api/userService";
 import { PostApiService } from "../../services/api/postService";
+import {
+  JobApplicationApiService,
+  type JobApplicationResponse,
+} from "../../services/api/jobApplicationService";
 import {
   AccessIcon,
   BellIcon,
@@ -19,6 +23,7 @@ import { IMG_AVATAR } from "../../config/images";
 
 export const ProfileContainer: React.FC = () => {
   const { id: routeId } = useParams<{ id?: string }>();
+  const navigate = useNavigate();
   const { user: authUser, isLoading: authLoading, logout } = useAuth();
   const { appliedJobIds } = useJobApplications();
   const { go } = useNavigation();
@@ -31,8 +36,53 @@ export const ProfileContainer: React.FC = () => {
   const [sharedFeedback, setSharedFeedback] = useState(false);
   const [connectFeedback, setConnectFeedback] = useState(false);
 
+  // Estados de modais funcionais
+  const [isApplicationsModalOpen, setIsApplicationsModalOpen] = useState(false);
+  const [myApplications, setMyApplications] = useState<JobApplicationResponse[]>([]);
+  const [loadingMyApplications, setLoadingMyApplications] = useState(false);
+
+  const [isAccessibilityModalOpen, setIsAccessibilityModalOpen] = useState(false);
+  const [accessibilityPrefs, setAccessibilityPrefs] = useState<{
+    highContrast: boolean;
+    screenReader: boolean;
+    libras: boolean;
+    captions: boolean;
+    largeFont: boolean;
+  }>(() => {
+    try {
+      const stored = localStorage.getItem("inclusilink:accessibility-prefs");
+      return stored
+        ? JSON.parse(stored)
+        : {
+            highContrast: false,
+            screenReader: false,
+            libras: true,
+            captions: true,
+            largeFont: false,
+          };
+    } catch {
+      return {
+        highContrast: false,
+        screenReader: false,
+        libras: true,
+        captions: true,
+        largeFont: false,
+      };
+    }
+  });
+
   const targetIdNum = routeId ? parseInt(routeId, 10) : undefined;
   const isViewingOtherUser = Boolean(targetIdNum && targetIdNum !== authUser?.id);
+
+  const [isConnected, setIsConnected] = useState<boolean>(() => {
+    if (!targetIdNum) return false;
+    try {
+      const conns: number[] = JSON.parse(localStorage.getItem("inclusilink:connections") || "[]");
+      return conns.includes(targetIdNum);
+    } catch {
+      return false;
+    }
+  });
 
   const loadOtherUserProfile = useCallback(async (userId: number) => {
     setIsLoadingTarget(true);
@@ -108,8 +158,25 @@ export const ProfileContainer: React.FC = () => {
   };
 
   const handleConnect = () => {
-    setConnectFeedback(true);
-    window.setTimeout(() => setConnectFeedback(false), 2500);
+    if (!targetIdNum) return;
+    try {
+      const conns: number[] = JSON.parse(localStorage.getItem("inclusilink:connections") || "[]");
+      const next = isConnected
+        ? conns.filter((id) => id !== targetIdNum)
+        : [...conns, targetIdNum];
+      localStorage.setItem("inclusilink:connections", JSON.stringify(next));
+      setIsConnected(!isConnected);
+      setConnectFeedback(true);
+      setTimeout(() => setConnectFeedback(false), 2000);
+    } catch {
+      setIsConnected(!isConnected);
+    }
+  };
+
+  const handleTogglePref = (key: keyof typeof accessibilityPrefs) => {
+    const next = { ...accessibilityPrefs, [key]: !accessibilityPrefs[key] };
+    setAccessibilityPrefs(next);
+    localStorage.setItem("inclusilink:accessibility-prefs", JSON.stringify(next));
   };
 
   const handleLogout = () => {
@@ -164,9 +231,15 @@ export const ProfileContainer: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleConnect}
-                      className="px-4 py-2 rounded-lg bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold transition-colors cursor-pointer"
+                      className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        isConnected
+                          ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                          : "bg-brand-blue hover:bg-brand-navy text-white"
+                      }`}
                     >
-                      {connectFeedback ? "Conexão Solicitada! ✓" : "Conectar-se"}
+                      {connectFeedback
+                        ? isConnected ? "Conexão Ativa! ✓" : "Conexão Removida"
+                        : isConnected ? "Conectado ✓" : "Conectar-se"}
                     </button>
                     <button
                       type="button"
@@ -258,7 +331,7 @@ export const ProfileContainer: React.FC = () => {
                     <span>❤️ {post.likes || 0} curtidas</span>
                     <button
                       type="button"
-                      onClick={() => (window.location.href = `/comunidade/${post.id}`)}
+                      onClick={() => navigate(`/comunidade/${post.id}`)}
                       className="hover:underline cursor-pointer"
                     >
                       Ver post completo →
@@ -294,7 +367,18 @@ export const ProfileContainer: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => go("explorar")}
+              onClick={async () => {
+                setIsApplicationsModalOpen(true);
+                setLoadingMyApplications(true);
+                try {
+                  const apps = await JobApplicationApiService.getMyApplications();
+                  setMyApplications(apps);
+                } catch {
+                  // mantém lista atual
+                } finally {
+                  setLoadingMyApplications(false);
+                }
+              }}
               className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer"
             >
               <div className="w-9 h-9 rounded-lg bg-brand-sky flex items-center justify-center shrink-0">
@@ -302,13 +386,18 @@ export const ProfileContainer: React.FC = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-ink">Minhas Candidaturas</p>
-                <p className="text-xs text-muted">Acompanhe seus processos em andamento</p>
+                <p className="text-xs text-muted">
+                  {appliedJobIds.length > 0
+                    ? `${appliedJobIds.length} candidatura(s) enviada(s)`
+                    : "Acompanhe seus processos em andamento"}
+                </p>
               </div>
+              <span className="text-xs font-bold text-brand-blue">Ver →</span>
             </button>
 
             <button
               type="button"
-              onClick={() => go("explorar")}
+              onClick={() => setIsAccessibilityModalOpen(true)}
               className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer"
             >
               <div className="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
@@ -316,8 +405,9 @@ export const ProfileContainer: React.FC = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-ink">Preferências de Acessibilidade</p>
-                <p className="text-xs text-muted">Intérprete de Libras, tecnologias assistivas</p>
+                <p className="text-xs text-muted">Intérprete de Libras, contraste, tecnologias assistivas</p>
               </div>
+              <span className="text-xs font-bold text-brand-blue">Ajustar →</span>
             </button>
 
             <button
@@ -353,6 +443,178 @@ export const ProfileContainer: React.FC = () => {
               <LogoutIcon className="w-4 h-4 text-red-700" />
               <span>Sair da minha conta</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Minhas Candidaturas */}
+      {isApplicationsModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-line w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div className="p-5 border-b border-line flex items-center justify-between bg-surface">
+              <div className="flex items-center gap-2">
+                <BriefcaseIcon className="w-5 h-5 text-brand-blue" />
+                <h3 className="text-base font-bold text-brand-navy">Minhas Candidaturas Enviadas</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsApplicationsModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white border border-line text-ink hover:bg-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 overflow-y-auto flex-1 space-y-3">
+              {loadingMyApplications ? (
+                <div className="py-12 flex flex-col items-center justify-center">
+                  <InclusiSpinner size="md" label="Carregando suas candidaturas..." showText />
+                </div>
+              ) : myApplications.length === 0 ? (
+                <div className="py-10 text-center bg-surface rounded-xl border border-line">
+                  <p className="text-sm font-bold text-ink">Nenhuma candidatura registrada ainda</p>
+                  <p className="text-xs text-muted mt-1">
+                    Explore vagas inclusivas com GPS e candidate-se para acompanhar seu status aqui!
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsApplicationsModalOpen(false);
+                      go("explorar");
+                    }}
+                    className="mt-4 px-4 py-2 rounded-lg bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    Explorar Vagas Abertas
+                  </button>
+                </div>
+              ) : (
+                myApplications.map((app) => (
+                  <div
+                    key={app.id}
+                    className="p-4 rounded-xl border border-line bg-surface/50 hover:bg-white transition-all space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-sm font-bold text-brand-navy">{app.jobTitle}</h4>
+                        <p className="text-xs text-muted">{app.companyName || "Empresa Parceira"}</p>
+                      </div>
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                          app.status === "APPROVED"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : app.status === "REJECTED"
+                            ? "bg-red-100 text-red-800"
+                            : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {app.status === "APPROVED"
+                          ? "✓ Aprovada"
+                          : app.status === "REJECTED"
+                          ? "✗ Não selecionado"
+                          : "⏳ Em Análise"}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-line/60 text-xs">
+                      <span className="text-muted">
+                        Inscrito em: {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "Recentemente"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsApplicationsModalOpen(false);
+                          navigate(`/vagas/${app.jobId}`);
+                        }}
+                        className="text-brand-blue font-bold hover:underline cursor-pointer"
+                      >
+                        Ver Detalhes da Vaga →
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Preferências de Acessibilidade */}
+      {isAccessibilityModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-line w-full max-w-lg overflow-hidden">
+            <div className="p-5 border-b border-line flex items-center justify-between bg-surface">
+              <div className="flex items-center gap-2">
+                <AccessIcon className="w-5 h-5 text-emerald-600" />
+                <h3 className="text-base font-bold text-brand-navy">Preferências de Acessibilidade</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAccessibilityModalOpen(false)}
+                className="w-8 h-8 rounded-full bg-white border border-line text-ink hover:bg-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <p className="text-xs text-muted">
+                Suas preferências são salvas localmente e utilizadas pelas empresas parceiras para adaptar processos seletivos e entrevistas.
+              </p>
+
+              <div className="space-y-3">
+                {[
+                  {
+                    key: "libras" as const,
+                    title: "Intérprete de Libras",
+                    desc: "Sinalizar necessidade de suporte com Língua Brasileira de Sinais",
+                  },
+                  {
+                    key: "screenReader" as const,
+                    title: "Compatibilidade com Leitor de Telas",
+                    desc: "Otimizar interfaces para NVDA, JAWS e TalkBack",
+                  },
+                  {
+                    key: "captions" as const,
+                    title: "Legendas em Vídeos e Chamadas",
+                    desc: "Preferência por transcrições e legendagem de áudio",
+                  },
+                  {
+                    key: "highContrast" as const,
+                    title: "Modo Alto Contraste",
+                    desc: "Realçar bordas e textos para melhor legibilidade",
+                  },
+                  {
+                    key: "largeFont" as const,
+                    title: "Tipografia Ampliada",
+                    desc: "Aumentar tamanho de leitura dos blocos de texto",
+                  },
+                ].map((item) => (
+                  <label
+                    key={item.key}
+                    className="flex items-start justify-between gap-4 p-3 rounded-xl border border-line hover:bg-surface cursor-pointer transition-colors"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-brand-navy">{item.title}</p>
+                      <p className="text-xs text-muted">{item.desc}</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={accessibilityPrefs[item.key]}
+                      onChange={() => handleTogglePref(item.key)}
+                      className="mt-1 w-4 h-4 accent-brand-blue cursor-pointer"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsAccessibilityModalOpen(false)}
+                className="w-full mt-4 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold transition-colors cursor-pointer"
+              >
+                Salvar Preferências
+              </button>
+            </div>
           </div>
         </div>
       )}

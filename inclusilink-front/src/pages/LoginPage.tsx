@@ -24,6 +24,7 @@ export const LoginPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
   const [errorReport, setErrorReport] = useState<ErrorReport | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -126,10 +127,20 @@ export const LoginPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
         </Field>
 
         <div className="flex items-center justify-between mb-5">
-          <Checkbox id="lembrar">Lembrar de mim</Checkbox>
-          <a href="#" className="text-xs font-semibold text-brand-blue hover:underline">
+          <Checkbox id="lembrar" checked={rememberMe} onChange={(e) => setRememberMe(e.target.checked)}>
+            Lembrar de mim
+          </Checkbox>
+          <button
+            type="button"
+            onClick={() =>
+              alert(
+                "Para redefinir sua senha, caso tenha esquecido, envie um e-mail com seu endereço cadastrado para suporte@inclusilink.com.br para receber o link de recuperação."
+              )
+            }
+            className="text-xs font-semibold text-brand-blue hover:underline cursor-pointer"
+          >
             Esqueci minha senha
-          </a>
+          </button>
         </div>
         <PrimaryButton type="submit" disabled={loading}>
           {loading ? "Entrando..." : "Entrar na minha conta"}

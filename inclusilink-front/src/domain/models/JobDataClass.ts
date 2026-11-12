@@ -236,6 +236,10 @@ export class JobDataClass {
     return this._companyName;
   }
 
+  public set companyName(value: string | undefined) {
+    this._companyName = value?.trim();
+  }
+
   public get requirements(): string[] {
     return [...this._requirements];
   }

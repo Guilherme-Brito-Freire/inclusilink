@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AccessIcon,
@@ -24,6 +25,27 @@ export const JobCard = ({
   const navigate = useNavigate();
   const { appliedJobIds: localAppliedIds } = useAppState();
   const { isApplied: isApiApplied, appliedJobIds: apiAppliedIds } = useJobApplications();
+
+  const [isSaved, setIsSaved] = useState<boolean>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("inclusilink:saved-jobs") || "[]");
+      return Array.isArray(saved) && saved.includes(j.id);
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSave = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      const saved: string[] = JSON.parse(localStorage.getItem("inclusilink:saved-jobs") || "[]");
+      const next = isSaved ? saved.filter((id) => id !== j.id) : [...saved, j.id];
+      localStorage.setItem("inclusilink:saved-jobs", JSON.stringify(next));
+      setIsSaved(!isSaved);
+    } catch {
+      setIsSaved(!isSaved);
+    }
+  };
 
   const numericId = String(parseInt(j.id.replace(/\D/g, ""), 10));
 
@@ -68,11 +90,14 @@ export const JobCard = ({
         </div>
         <button
           type="button"
-          onClick={(e) => e.stopPropagation()}
-          aria-label="Salvar vaga"
-          className="text-muted hover:text-brand-blue cursor-pointer"
+          onClick={handleToggleSave}
+          aria-label={isSaved ? "Remover dos favoritos" : "Salvar vaga"}
+          title={isSaved ? "Vaga favoritada (salva)" : "Salvar vaga nos favoritos"}
+          className={`cursor-pointer transition-colors p-1.5 rounded-lg ${
+            isSaved ? "text-brand-blue bg-brand-sky" : "text-muted hover:text-brand-blue hover:bg-surface"
+          }`}
         >
-          <BookmarkIcon />
+          <BookmarkIcon className={isSaved ? "fill-brand-blue" : ""} />
         </button>
       </div>
 

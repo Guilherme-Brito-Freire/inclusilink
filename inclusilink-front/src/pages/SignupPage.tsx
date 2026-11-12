@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BluePanel } from "../components/BluePanel";
 import {
   Checkbox,
@@ -18,6 +18,7 @@ import type { AccountRole, Page } from "../types";
 import { UserDataClass } from "../domain/models/UserDataClass";
 import { CompanyDataClass } from "../domain/models/CompanyDataClass";
 import { ValidationErrorHandler, type ErrorReport } from "../domain/validation/ValidationErrorHandler";
+import { CompanyApiService } from "../services/api/companyService";
 
 export const SignupPage = ({
   go: goProp,
@@ -27,9 +28,16 @@ export const SignupPage = ({
   role?: AccountRole;
 }) => {
   const { go: navGo } = useNavigation();
-  const { register } = useAuth();
+  const { register, user, isAuthenticated, refreshUser } = useAuth();
   const go = goProp ?? navGo;
   const isCompany = role === "empresa";
+
+  // Se já estiver logado em uma conta corporativa, redireciona para a tela da empresa
+  useEffect(() => {
+    if (isAuthenticated && (user?.companyId || user?.role === "ROLE_COMPANY" || user?.role === "empresa")) {
+      go("empresa");
+    }
+  }, [isAuthenticated, user, go]);
 
   // Form states
   const [candName, setCandName] = useState("");
@@ -120,11 +128,35 @@ export const SignupPage = ({
           role: "ROLE_CUSTOMER",
         });
         await register(user);
+        go("perfil");
+      } else {
+        const companyUser = new UserDataClass({
+          username: empName.slice(0, 30),
+          email: empEmail,
+          password: password,
+          role: "ROLE_COMPANY",
+        });
+        await register(companyUser);
+
+        try {
+          await CompanyApiService.create({
+            name: empName,
+            email: empEmail,
+            cnpj: empCnpj,
+          });
+          await refreshUser();
+        } catch (companyErr) {
+          console.warn("Empresa já existente ou erro ao associar:", companyErr);
+        }
+        go("empresa");
       }
-      go(isCompany ? "vaga" : "perfil");
-    } catch {
-      // Fallback para mock / ambiente offline
-      go(isCompany ? "vaga" : "perfil");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erro ao realizar cadastro. Tente novamente.";
+      setErrorReport({
+        hasErrors: true,
+        message: msg,
+        fieldErrors: {},
+      });
     } finally {
       setLoading(false);
     }

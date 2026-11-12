@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MainHeader } from "../components/MainHeader";
 import { PageBanner } from "../components/PageBanner";
 import { SimpleFooter } from "../components/SimpleFooter";
+import { InclusiSpinner } from "../components/feedback/InclusiSpinner";
 import { Field, TextInput } from "../components/ui/FormElements";
 import {
   AccessIcon,
@@ -20,6 +21,7 @@ import { SectionHeader } from "../components/ui/SectionHeader";
 import { Tag } from "../components/ui/Tag";
 import { useAppState } from "../hooks/useAppState";
 import { useNavigation } from "../hooks/useNavigation";
+import { useAuth } from "../hooks/useAuth";
 import { DEFAULT_USER_LOCATION } from "../services/locationService";
 import { inputBase } from "../styles/formStyles";
 import type { Page } from "../types";
@@ -30,10 +32,11 @@ import { JobApiService } from "../services/api/jobService";
 
 export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
   const { go: navGo } = useNavigation();
+  const { user } = useAuth();
   const { addJob } = useAppState();
   const go = goProp ?? navGo;
 
-  const [company, setCompany] = useState("Viva Conecta");
+  const [company, setCompany] = useState(user?.companyName || "Viva Conecta");
   const [title, setTitle] = useState("Assistente administrativo(a)");
   const [type, setType] = useState("Efetivo (CLT)");
   const [mode, setMode] = useState("Híbrido");
@@ -46,6 +49,14 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
   const [end, setEnd] = useState("2026-11-28");
   const [confirmed, setConfirmed] = useState(true);
   const [errorReport, setErrorReport] = useState<ErrorReport | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+
+  useEffect(() => {
+    if (user?.companyName) {
+      setCompany(user.companyName);
+    }
+  }, [user?.companyName]);
 
   const selectCls = `${inputBase} appearance-none pr-10 cursor-pointer`;
 
@@ -61,6 +72,8 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
     e.preventDefault();
     setErrorReport(null);
 
+    const resolvedCompanyId = user?.companyId || 1;
+
     // Validação estrita via JobDataClass
     const validation = ValidationErrorHandler.executeSafe(() => {
       const job = new JobDataClass();
@@ -74,7 +87,8 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
       job.fullDescription = description;
       job.startDate = start;
       job.expirationDate = end;
-      job.companyId = 1; // ID da empresa atual
+      job.companyId = resolvedCompanyId;
+      job.companyName = company || user?.companyName || "Empresa Parceira";
       job.requirements = [
         `Modalidade ${mode} (${type})`,
         "Compromisso com ambiente colaborativo e inclusivo",
@@ -105,7 +119,7 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
     const jobItem = {
       id: `job_${Date.now()}`,
       co: initials,
-      company: company || "Viva Conecta",
+      company: company || user?.companyName || "Empresa Parceira",
       time: "Agora",
       title: title || "Assistente administrativo(a)",
       place: place || "São Paulo, SP",
@@ -129,19 +143,42 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
       },
     };
 
-    addJob(jobItem);
-
-    // Tenta sincronizar com o backend
-    if (validation.result) {
-      JobApiService.create(validation.result).catch(() => {});
+    setIsSubmitting(true);
+    try {
+      if (validation.result) {
+        await JobApiService.create(validation.result);
+      }
+      addJob(jobItem);
+      go(user?.companyId ? "empresa" : "explorar");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erro ao cadastrar a vaga no sistema.";
+      setErrorReport({
+        hasErrors: true,
+        message: msg,
+        fieldErrors: {},
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } finally {
+      setIsSubmitting(false);
     }
+  };
 
-    go("explorar");
+  const handleSaveDraft = () => {
+    try {
+      localStorage.setItem(
+        "inclusilink:job-draft",
+        JSON.stringify({ company, title, type, mode, place, disability, description, start, end })
+      );
+      setDraftSaved(true);
+      setTimeout(() => setDraftSaved(false), 3000);
+    } catch {
+      // Ignora falha de storage
+    }
   };
 
   return (
     <div className="min-h-screen flex flex-col bg-surface">
-      <MainHeader go={go} user={{ initials: "VC", name: "Viva Conecta", role: "Conta empresa" }} />
+      <MainHeader go={go} />
       <PageBanner
         crumbs={["Início", "Área da empresa", "Cadastrar vaga"]}
         title="Cadastrar vaga"
@@ -327,19 +364,27 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
               >
                 Cancelar
               </button>
-              <div className="flex gap-3">
+              <div className="flex gap-3 items-center">
                 <button
                   type="button"
-                  className="h-11 px-6 rounded-lg border border-line bg-white text-sm font-semibold text-ink hover:border-brand-blue cursor-pointer"
+                  onClick={handleSaveDraft}
+                  className="h-11 px-6 rounded-lg border border-line bg-white text-sm font-semibold text-ink hover:border-brand-blue cursor-pointer transition-colors"
                 >
-                  Salvar rascunho
+                  {draftSaved ? "✓ Rascunho salvo!" : "Salvar rascunho"}
                 </button>
                 <button
                   type="submit"
-                  disabled={!confirmed}
-                  className="h-11 px-6 rounded-lg bg-brand-blue hover:bg-brand-navy disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors cursor-pointer"
+                  disabled={!confirmed || isSubmitting}
+                  className="h-11 px-6 rounded-lg bg-brand-blue hover:bg-brand-navy disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2"
                 >
-                  Publicar vaga
+                  {isSubmitting ? (
+                    <>
+                      <InclusiSpinner size="sm" />
+                      <span>Publicando vaga...</span>
+                    </>
+                  ) : (
+                    <span>Publicar vaga</span>
+                  )}
                 </button>
               </div>
             </div>
@@ -403,8 +448,11 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
               <ChatIcon className="w-4 h-4 mt-0.5" />
               <div>
                 <p>Precisa de ajuda para cadastrar sua vaga?</p>
-                <a href="#" className="font-semibold text-brand-blue">
-                  Fale com nossa equipe →
+                <a
+                  href="mailto:suporte@inclusilink.com.br"
+                  className="font-semibold text-brand-blue hover:underline cursor-pointer"
+                >
+                  Fale com nossa equipe de suporte →
                 </a>
               </div>
             </div>

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MainHeader } from "../components/MainHeader";
 import { PageBanner } from "../components/PageBanner";
 import { SimpleFooter } from "../components/SimpleFooter";
+import { InclusiSpinner } from "../components/feedback/InclusiSpinner";
 import {
   AccessIcon,
   ArrowLeft,
@@ -17,17 +18,100 @@ import { FullscreenBannerModal } from "../feature/feed/FullscreenBannerModal";
 import { PostBanner } from "../feature/feed/PostBanner";
 import { useAppState } from "../hooks/useAppState";
 import { useNavigation } from "../hooks/useNavigation";
+import { useAuth } from "../hooks/useAuth";
+import { PostApiService } from "../services/api/postService";
+import { CommentDataClass } from "../domain/models/CommentDataClass";
+import type { BannerIconType, FeedPost, PostComment } from "../types";
 
 export const PostDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { go } = useNavigation();
+  const { user } = useAuth();
   const { posts, togglePostLike, addPostComment } = useAppState();
+
+  const [post, setPost] = useState<FeedPost>(() => {
+    return posts.find((p) => p.id === id) ?? posts[0];
+  });
+  const [loadingPost, setLoadingPost] = useState<boolean>(true);
   const [commentText, setCommentText] = useState("");
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [sharedFeedback, setSharedFeedback] = useState(false);
 
-  const post = posts.find((p) => p.id === id) ?? posts[0];
+  // Busca publicação real na API
+  useEffect(() => {
+    let active = true;
+    const numericId = id ? parseInt(id, 10) : NaN;
+
+    if (!isNaN(numericId)) {
+      setLoadingPost(true);
+      PostApiService.getById(numericId)
+        .then((data) => {
+          if (!active || !data) return;
+
+          const comments: PostComment[] = Array.isArray(data.comments)
+            ? data.comments.map((c: any) => ({
+                id: String(c.id),
+                authorName: c.authorName || "Membro",
+                authorRole: c.authorRole || "Comunidade",
+                timeAgo: "recente",
+                text: c.text || "",
+              }))
+            : [];
+
+          let bannerIcon: BannerIconType = "tips";
+          if (data.tag?.toLowerCase().includes("vaga")) bannerIcon = "laptop";
+          else if (data.tag?.toLowerCase().includes("conquista")) bannerIcon = "award";
+          else if (data.tag?.toLowerCase().includes("curso") || data.tag?.toLowerCase().includes("estudo"))
+            bannerIcon = "school";
+
+          const mapped: FeedPost = {
+            id: String(data.id),
+            authorId: data.authorId || 1,
+            authorName: data.authorName || "Comunidade InclusiLink",
+            authorRole: data.location || "Membro da Comunidade",
+            timeAgo: data.createdAt ? new Date(data.createdAt).toLocaleDateString() : "Recente",
+            tag: data.tag || "Comunidade",
+            title: data.name || "Publicação Inclusiva",
+            content: data.description || data.content || "",
+            fullDescription: data.content || data.description || "",
+            location: data.location || "Brasil",
+            accessibilityFeatures:
+              Array.isArray(data.accessibilityFeatures) && data.accessibilityFeatures.length > 0
+                ? data.accessibilityFeatures
+                : ["Acessibilidade InclusiLink"],
+            highlights:
+              Array.isArray(data.highlights) && data.highlights.length > 0
+                ? data.highlights
+                : ["Compartilhado com a rede InclusiLink"],
+            bannerIcon,
+            bannerHighlight: data.bannerHighlight || data.name || "Destaque Inclusivo",
+            initialLikes: data.likes ?? 0,
+            isLiked: false,
+            comments,
+          };
+          setPost(mapped);
+        })
+        .catch(() => {
+          if (active) {
+            const found = posts.find((p) => p.id === id);
+            if (found) setPost(found);
+          }
+        })
+        .finally(() => {
+          if (active) setLoadingPost(false);
+        });
+    } else {
+      const found = posts.find((p) => p.id === id);
+      if (found) setPost(found);
+      setLoadingPost(false);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [id, posts]);
 
   const initials = post.authorName
     .split(" ")
@@ -35,16 +119,91 @@ export const PostDetailsPage = () => {
     .map((part) => (part ? part[0].toUpperCase() : ""))
     .join("");
 
-  const handleCommentSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!commentText.trim()) return;
-    addPostComment(post.id, commentText);
-    setCommentText("");
+  const handleToggleLike = async () => {
+    const nextLiked = !post.isLiked;
+    setPost((prev) => ({
+      ...prev,
+      isLiked: nextLiked,
+      initialLikes: nextLiked ? prev.initialLikes + 1 : Math.max(0, prev.initialLikes - 1),
+    }));
+
+    const numericId = parseInt(post.id, 10);
+    if (!isNaN(numericId)) {
+      try {
+        await PostApiService.like(numericId);
+      } catch {
+        // Fallback para toggle em memória
+        togglePostLike(post.id);
+      }
+    } else {
+      togglePostLike(post.id);
+    }
   };
+
+  const handleCommentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentText.trim() || isSubmittingComment) return;
+
+    const trimmed = commentText.trim();
+    const newComment: PostComment = {
+      id: `c_${Date.now()}`,
+      authorName: user?.username || "Você",
+      authorRole: user?.role === "ROLE_COMPANY" ? "Empresa Parceira" : "Membro da Comunidade",
+      timeAgo: "Agora",
+      text: trimmed,
+    };
+
+    setPost((prev) => ({
+      ...prev,
+      comments: [...prev.comments, newComment],
+    }));
+    setCommentText("");
+    setIsSubmittingComment(true);
+
+    const numericId = parseInt(post.id, 10);
+    if (!isNaN(numericId)) {
+      try {
+        await PostApiService.addComment(
+          numericId,
+          new CommentDataClass({
+            postId: numericId,
+            authorName: user?.username || "Você",
+            authorRole: user?.role === "ROLE_COMPANY" ? "Empresa Parceira" : "Candidato",
+            text: trimmed,
+          })
+        );
+      } catch {
+        addPostComment(post.id, trimmed);
+      } finally {
+        setIsSubmittingComment(false);
+      }
+    } else {
+      addPostComment(post.id, trimmed);
+      setIsSubmittingComment(false);
+    }
+  };
+
+  const handleShare = () => {
+    navigator.clipboard?.writeText(window.location.href);
+    setSharedFeedback(true);
+    window.setTimeout(() => setSharedFeedback(false), 2000);
+  };
+
+  if (loadingPost) {
+    return (
+      <div className="min-h-screen flex flex-col bg-surface">
+        <MainHeader go={go} />
+        <main className="flex-1 flex items-center justify-center p-12">
+          <InclusiSpinner size="lg" label="Carregando publicação..." showText />
+        </main>
+        <SimpleFooter />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-surface">
-      <MainHeader go={go} user={{ initials: "GS", name: "Gabriel Silva", role: "Desenvolvedor Mobile" }} />
+      <MainHeader go={go} />
       <PageBanner
         crumbs={["Início", "Comunidade", post.title]}
         title={post.title}
@@ -66,7 +225,7 @@ export const PostDetailsPage = () => {
             <div
               onClick={() => {
                 const authorId = post.authorId || 1;
-                window.location.href = `/perfil/${authorId}`;
+                navigate(`/perfil/${authorId}`);
               }}
               className="flex items-center gap-3.5 cursor-pointer group"
               title={`Ver perfil de ${post.authorName}`}
@@ -145,7 +304,7 @@ export const PostDetailsPage = () => {
               <AnimatedLikeButton
                 isLiked={post.isLiked}
                 likeCount={post.initialLikes}
-                onToggle={() => togglePostLike(post.id)}
+                onToggle={handleToggleLike}
               />
               <span className="inline-flex items-center gap-2 text-sm font-semibold text-muted">
                 <ChatIcon className="w-4 h-4" /> {post.comments.length} comentários
@@ -153,10 +312,7 @@ export const PostDetailsPage = () => {
             </div>
             <button
               type="button"
-              onClick={() => {
-                setSharedFeedback(true);
-                window.setTimeout(() => setSharedFeedback(false), 2000);
-              }}
+              onClick={handleShare}
               className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline cursor-pointer"
             >
               <ShareIcon className="w-4 h-4" />
@@ -215,9 +371,10 @@ export const PostDetailsPage = () => {
             />
             <button
               type="submit"
-              className="h-11 px-5 rounded-lg bg-brand-blue hover:bg-brand-navy text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              disabled={isSubmittingComment}
+              className="h-11 px-5 rounded-lg bg-brand-blue hover:bg-brand-navy text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
             >
-              <SendIcon className="w-4 h-4" /> Comentar
+              <SendIcon className="w-4 h-4" /> {isSubmittingComment ? "Enviando..." : "Comentar"}
             </button>
           </form>
         </section>

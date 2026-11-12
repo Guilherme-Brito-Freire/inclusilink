@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { MainHeader } from "../components/MainHeader";
 import { PageBanner } from "../components/PageBanner";
 import { SimpleFooter } from "../components/SimpleFooter";
+import { InclusiSpinner } from "../components/feedback/InclusiSpinner";
 import {
   AccessIcon,
   ArrowLeft,
@@ -18,21 +19,95 @@ import {
 import { RouteMap } from "../feature/jobs/RouteMap";
 import { useAppState } from "../hooks/useAppState";
 import { useNavigation } from "../hooks/useNavigation";
+import { useJobApplications } from "../hooks/useJobApplications";
+import { JobApiService } from "../services/api/jobService";
 import {
   calculateDistanceKm,
   fetchOsrmRoute,
   formatDistance,
+  DEFAULT_USER_LOCATION,
 } from "../services/locationService";
-import type { LatLng } from "../types";
+import type { JobItem, LatLng } from "../types";
 
 export const JobDetailsPage = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { go } = useNavigation();
   const { jobList, userLocation, appliedJobIds, applyToJob } = useAppState();
+  const { isApplied, applyToJob: applyToJobApi } = useJobApplications();
 
-  const job = jobList.find((j) => j.id === id) ?? jobList[0];
-  const hasApplied = appliedJobIds.includes(job.id);
+  const [job, setJob] = useState<JobItem>(() => {
+    return jobList.find((j) => j.id === id) ?? jobList[0];
+  });
+  const [loadingJob, setLoadingJob] = useState<boolean>(true);
+  const [isApplying, setIsApplying] = useState<boolean>(false);
+
+  // Busca detalhes da vaga real via API
+  useEffect(() => {
+    let active = true;
+    const numericId = id ? parseInt(id, 10) : NaN;
+
+    if (!isNaN(numericId)) {
+      setLoadingJob(true);
+      JobApiService.getById(numericId)
+        .then((data) => {
+          if (!active || !data) return;
+          const mapped: JobItem = {
+            id: String(data.id),
+            co: data.companyName ? data.companyName.slice(0, 2).toUpperCase() : "EP",
+            company: data.companyName || "Empresa Parceira",
+            time: data.startDate ? "Aberta" : "Recente",
+            title: data.name || "Oportunidade Inclusiva",
+            place: data.location || "São Paulo, SP",
+            address: data.address || data.location || "São Paulo, SP",
+            mode: data.workModel || data.type || "Presencial",
+            salary: data.salaryRange || "A combinar",
+            note: data.disabilityType || "Todas as deficiências",
+            accessibilityBadges:
+              Array.isArray(data.accessibilityBadges) && data.accessibilityBadges.length > 0
+                ? data.accessibilityBadges
+                : [data.disabilityType || "Acessibilidade Garantida"],
+            fullDescription: data.fullDescription || "",
+            requirements: Array.isArray(data.requirements) ? data.requirements : [],
+            benefits: Array.isArray(data.benefits) ? data.benefits : [],
+            coordinates: {
+              lat: data.latitude ?? DEFAULT_USER_LOCATION.lat,
+              lng: data.longitude ?? DEFAULT_USER_LOCATION.lng,
+            },
+          };
+          setJob(mapped);
+        })
+        .catch(() => {
+          // Fallback para mock local se offline
+          if (active) {
+            const found = jobList.find((j) => j.id === id);
+            if (found) setJob(found);
+          }
+        })
+        .finally(() => {
+          if (active) setLoadingJob(false);
+        });
+    } else {
+      const found = jobList.find((j) => j.id === id);
+      if (found) setJob(found);
+      setLoadingJob(false);
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [id, jobList]);
+
+  const hasApplied = useMemo(() => {
+    const jId = String(job.id);
+    const numId = String(parseInt(jId.replace(/\D/g, ""), 10));
+    return (
+      isApplied(jId) ||
+      isApplied(numId) ||
+      appliedJobIds.includes(jId) ||
+      appliedJobIds.includes(numId)
+    );
+  }, [job.id, isApplied, appliedJobIds]);
 
   const [routePoints, setRoutePoints] = useState<LatLng[]>([userLocation, job.coordinates]);
   const [distanceText, setDistanceText] = useState<string>(() =>
@@ -64,9 +139,32 @@ export const JobDetailsPage = () => {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
+  const handleApply = async () => {
+    if (hasApplied || isApplying) return;
+    setIsApplying(true);
+    try {
+      await applyToJobApi(String(job.id));
+      applyToJob(String(job.id));
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  if (loadingJob) {
+    return (
+      <div className="min-h-screen flex flex-col bg-surface">
+        <MainHeader go={go} />
+        <main className="flex-1 flex items-center justify-center p-12">
+          <InclusiSpinner size="lg" label="Carregando detalhes da oportunidade..." showText />
+        </main>
+        <SimpleFooter />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-surface">
-      <MainHeader go={go} user={{ initials: "GS", name: "Gabriel Silva", role: "Desenvolvedor Mobile" }} />
+      <MainHeader go={go} />
       <PageBanner
         crumbs={["Início", "Explorar Vagas", job.title]}
         title={job.title}
@@ -211,16 +309,23 @@ export const JobDetailsPage = () => {
 
               <button
                 type="button"
-                onClick={() => applyToJob(job.id)}
+                onClick={handleApply}
+                disabled={hasApplied || isApplying}
                 className={`mt-4 w-full h-12 rounded-lg text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   hasApplied
                     ? "bg-brand-teal hover:bg-brand-teal-dark"
+                    : isApplying
+                    ? "bg-brand-blue opacity-70 cursor-wait"
                     : "bg-brand-blue hover:bg-brand-navy"
                 }`}
               >
                 {hasApplied ? (
                   <>
                     <CheckCircle className="w-5 h-5" /> Candidatura Enviada!
+                  </>
+                ) : isApplying ? (
+                  <>
+                    <InclusiSpinner size="sm" /> Enviando candidatura...
                   </>
                 ) : (
                   <>

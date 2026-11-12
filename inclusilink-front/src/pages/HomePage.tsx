@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { MainHeader } from "../components/MainHeader";
 import { SimpleFooter } from "../components/SimpleFooter";
@@ -15,19 +16,42 @@ import { IMG_COMPANY, IMG_HERO } from "../config/images";
 import { JobCard } from "../feature/jobs/JobCard";
 import { filterMap, filters } from "../feature/jobs/jobsData";
 import { useAppState } from "../hooks/useAppState";
+import { useJobs } from "../hooks/useJobs";
 import { useNavigation } from "../hooks/useNavigation";
 import { formatDistance } from "../services/locationService";
 import { inputBase } from "../styles/formStyles";
 import type { Page } from "../types";
 
 export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
+  const navigate = useNavigate();
   const { go: navGo } = useNavigation();
-  const { jobList, jobDistancesKm } = useAppState();
+  const { jobs: apiJobs, jobDistancesKm: apiDistances } = useJobs();
+  const { jobList: mockJobs, jobDistancesKm: mockDistances } = useAppState();
   const go = goProp ?? navGo;
 
+  const [searchQuery, setSearchQuery] = useState("");
+  const [placeQuery, setPlaceQuery] = useState("");
   const [filter, setFilter] = useState("Todas as vagas");
+
+  const effectiveJobs = apiJobs.length > 0 ? apiJobs : mockJobs;
+  const effectiveDistances = apiJobs.length > 0 ? apiDistances : mockDistances;
+
   const rule = filterMap[filter];
-  const list = rule === null ? jobList : jobList.filter((j) => j.mode === rule);
+  const list = rule === null ? effectiveJobs : effectiveJobs.filter((j) => j.mode === rule);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const query = [searchQuery.trim(), placeQuery.trim()].filter(Boolean).join(" ");
+    if (query) {
+      navigate(`/explorar?search=${encodeURIComponent(query)}`);
+    } else {
+      go("explorar");
+    }
+  };
+
+  const handleTagClick = (tag: string) => {
+    navigate(`/explorar?search=${encodeURIComponent(tag)}`);
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -96,13 +120,7 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
 
         {/* Busca */}
         <div className="mx-auto max-w-6xl px-6 pb-10">
-          <form
-            className="bg-white rounded-2xl p-6 shadow-sm"
-            onSubmit={(e) => {
-              e.preventDefault();
-              go("explorar");
-            }}
-          >
+          <form className="bg-white rounded-2xl p-6 shadow-sm" onSubmit={handleSearchSubmit}>
             <p className="text-sm font-bold text-ink mb-3">Qual oportunidade combina com você?</p>
             <div className="flex flex-col md:flex-row gap-3">
               <div className="relative flex-[1.4]">
@@ -112,6 +130,8 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
                 <input
                   aria-label="Cargo, palavra-chave ou empresa"
                   placeholder="Cargo, palavra-chave ou empresa"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   className={`${inputBase} pl-10`}
                 />
               </div>
@@ -122,6 +142,8 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
                 <input
                   aria-label="Cidade, estado ou remoto"
                   placeholder="Cidade, estado ou remoto"
+                  value={placeQuery}
+                  onChange={(e) => setPlaceQuery(e.target.value)}
                   className={`${inputBase} pl-10`}
                 />
               </div>
@@ -138,7 +160,7 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
                 <button
                   key={t}
                   type="button"
-                  onClick={() => go("explorar")}
+                  onClick={() => handleTagClick(t)}
                   className="px-3 py-1 rounded-full border border-line bg-brand-sky/60 text-brand-blue font-medium hover:bg-brand-sky cursor-pointer"
                 >
                   {t}
@@ -212,7 +234,7 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
 
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {list.map((j) => {
-              const distKm = jobDistancesKm[j.id];
+              const distKm = effectiveDistances[j.id];
               const distText = distKm !== undefined ? formatDistance(distKm) : undefined;
               return <JobCard key={j.id} j={j} distanceText={distText} />;
             })}
@@ -298,7 +320,10 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
               </p>
             </div>
           </div>
-          <a href="#" className="flex items-center gap-1.5 text-sm font-semibold text-brand-blue">
+          <a
+            href="mailto:contato@inclusilink.com.br"
+            className="flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline cursor-pointer"
+          >
             Fale com nossa equipe <ArrowRight />
           </a>
         </div>
@@ -321,13 +346,41 @@ export const HomePage = ({ go: goProp }: { go?: (p: Page) => void }) => {
             <div key={title as string}>
               <p className="text-sm font-bold text-brand-navy mb-3">{title as string}</p>
               <ul className="space-y-2 text-xs text-muted">
-                {(items as string[]).map((i) => (
-                  <li key={i}>
-                    <a href="#" className="hover:text-brand-blue">
-                      {i}
-                    </a>
-                  </li>
-                ))}
+                {(items as string[]).map((i) => {
+                  const getAction = () => {
+                    switch (i) {
+                      case "Encontrar vagas":
+                        return () => go("explorar");
+                      case "Criar meu perfil":
+                        return () => go("cadastro");
+                      case "Acessar minha conta":
+                        return () => go("login");
+                      case "Divulgar uma vaga":
+                        return () => go("vaga");
+                      case "Recrutamento inclusivo":
+                      case "Cadastrar empresa":
+                        return () => go("cadastro-empresa");
+                      case "Sobre nós":
+                        return () => go("comunidade");
+                      default:
+                        return () => {
+                          window.location.href = "mailto:suporte@inclusilink.com.br";
+                        };
+                    }
+                  };
+
+                  return (
+                    <li key={i}>
+                      <button
+                        type="button"
+                        onClick={getAction()}
+                        className="hover:text-brand-blue cursor-pointer text-left"
+                      >
+                        {i}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}

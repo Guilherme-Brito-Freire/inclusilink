@@ -101,15 +101,17 @@ export const NotificationsContainer: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <button
-            type="button"
-            onClick={handleSimulateNotification}
-            disabled={isSimulating}
-            className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface hover:bg-slate-100 border border-line text-brand-navy cursor-pointer transition-colors"
-            title="Gera uma notificação real no backend para teste"
-          >
-            {isSimulating ? "Enviando..." : "+ Notificação de Teste"}
-          </button>
+          {import.meta.env.DEV && (
+            <button
+              type="button"
+              onClick={handleSimulateNotification}
+              disabled={isSimulating}
+              className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface hover:bg-slate-100 border border-line text-brand-navy cursor-pointer transition-colors"
+              title="Gera uma notificação real no backend para teste (Modo Desenvolvedor)"
+            >
+              {isSimulating ? "Enviando..." : "+ Notificação de Teste (Dev)"}
+            </button>
+          )}
 
           {unreadCount > 0 && (
             <button

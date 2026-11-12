@@ -32,6 +32,13 @@ public class CompanyService {
 
     @Transactional
     public CompanyResponseDto create(CompanyRequestDto request, String authenticatedEmail) {
+        if (authenticatedEmail != null && !authenticatedEmail.isBlank()) {
+            UserEntity currentUser = userRepository.findByEmail(authenticatedEmail.trim().toLowerCase()).orElse(null);
+            if (currentUser != null && currentUser.getCompany() != null) {
+                throw new ConflictException("Usuário já está vinculado à empresa " + currentUser.getCompany().getName() + " e não pode criar outra");
+            }
+        }
+
         if (companyRepository.existsByEmail(request.getEmail())) {
             throw new ConflictException("E-mail corporativo já cadastrado");
         }

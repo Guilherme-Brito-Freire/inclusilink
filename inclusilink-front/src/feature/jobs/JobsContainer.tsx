@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useJobs } from "../../hooks/useJobs";
 import { JobCard } from "./JobCard";
 import { JobCardSkeleton } from "../../components/feedback/JobCardSkeleton";
@@ -6,6 +7,9 @@ import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
 import { TuneIcon } from "../../components/ui/Icons";
 
 export const JobsContainer: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const urlSearch = searchParams.get("search") || "";
+
   const {
     jobs,
     loading,
@@ -16,7 +20,14 @@ export const JobsContainer: React.FC = () => {
     workModel,
     setWorkModel,
     jobDistancesKm,
-  } = useJobs();
+  } = useJobs({ initialSearch: urlSearch });
+
+  useEffect(() => {
+    const q = searchParams.get("search");
+    if (q !== null && q !== search) {
+      setSearch(q);
+    }
+  }, [searchParams]);
 
   const filterTabs = [
     { label: "Todas as vagas", value: "" },

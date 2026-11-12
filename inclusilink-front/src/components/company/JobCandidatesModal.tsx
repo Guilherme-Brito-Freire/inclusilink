@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   JobApplicationApiService,
   type JobApplicationResponse,
@@ -21,6 +22,7 @@ export const JobCandidatesModal: React.FC<JobCandidatesModalProps> = ({
   onClose,
   onStatusChanged,
 }) => {
+  const navigate = useNavigate();
   const [candidates, setCandidates] = useState<JobApplicationResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -135,7 +137,10 @@ export const JobCandidatesModal: React.FC<JobCandidatesModalProps> = ({
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
-                        onClick={() => (window.location.href = `/perfil/${cand.candidateId}`)}
+                        onClick={() => {
+                          onClose();
+                          navigate(`/perfil/${cand.candidateId}`);
+                        }}
                         className="w-10 h-10 rounded-full bg-brand-sky text-brand-blue text-xs font-bold flex items-center justify-center shrink-0 hover:ring-2 hover:ring-brand-blue cursor-pointer"
                         title="Ver perfil completo do candidato"
                       >
@@ -144,7 +149,10 @@ export const JobCandidatesModal: React.FC<JobCandidatesModalProps> = ({
                       <div>
                         <button
                           type="button"
-                          onClick={() => (window.location.href = `/perfil/${cand.candidateId}`)}
+                          onClick={() => {
+                            onClose();
+                            navigate(`/perfil/${cand.candidateId}`);
+                          }}
                           className="text-sm font-bold text-ink hover:text-brand-blue hover:underline cursor-pointer text-left"
                         >
                           {cand.candidateName}
