@@ -1,6 +1,7 @@
 package br.edu.fatec.inclusilink.domain.auth;
 
 import br.edu.fatec.inclusilink.domain.auth.dto.AuthResponseDto;
+import br.edu.fatec.inclusilink.domain.auth.dto.ChangePasswordRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.LoginRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.RegisterRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.UserResponseDto;
@@ -46,5 +47,18 @@ public class AuthController {
         }
         UserResponseDto response = authService.getProfile(authentication.getName());
         return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/change-password")
+    @Operation(summary = "Altera senha", description = "Altera a senha do usuário autenticado validando a senha atual")
+    public ResponseEntity<Void> changePassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequestDto request
+    ) {
+        if (authentication == null || authentication.getName() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        authService.changePassword(authentication.getName(), request);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -5,6 +5,7 @@ import { useJobApplications } from "../../hooks/useJobApplications";
 import { useNavigation } from "../../hooks/useNavigation";
 import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
 import { UserApiService, type UserProfileResponse } from "../../services/api/userService";
+import { AuthService } from "../../services/api/authService";
 import { PostApiService } from "../../services/api/postService";
 import {
   JobApplicationApiService,
@@ -15,6 +16,7 @@ import {
   BellIcon,
   BriefcaseIcon,
   CheckCircle,
+  LockIcon,
   LogoutIcon,
   PinIcon,
   ShareIcon,
@@ -24,7 +26,7 @@ import { IMG_AVATAR } from "../../config/images";
 export const ProfileContainer: React.FC = () => {
   const { id: routeId } = useParams<{ id?: string }>();
   const navigate = useNavigate();
-  const { user: authUser, isLoading: authLoading, logout } = useAuth();
+  const { user: authUser, isLoading: authLoading, logout, refreshUser } = useAuth();
   const { appliedJobIds } = useJobApplications();
   const { go } = useNavigation();
 
@@ -44,6 +46,25 @@ export const ProfileContainer: React.FC = () => {
   const [isApplicationsModalOpen, setIsApplicationsModalOpen] = useState(false);
   const [myApplications, setMyApplications] = useState<JobApplicationResponse[]>([]);
   const [loadingMyApplications, setLoadingMyApplications] = useState(false);
+
+  // Estados: Editar Perfil
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [editUsername, setEditUsername] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editCpf, setEditCpf] = useState("");
+  const [editCv, setEditCv] = useState("");
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSuccess, setEditSuccess] = useState<string | null>(null);
+
+  // Estados: Alterar Senha
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [changePasswordLoading, setChangePasswordLoading] = useState(false);
+  const [changePasswordError, setChangePasswordError] = useState<string | null>(null);
+  const [changePasswordSuccess, setChangePasswordSuccess] = useState<string | null>(null);
 
   const [isAccessibilityModalOpen, setIsAccessibilityModalOpen] = useState(false);
   const [accessibilityPrefs, setAccessibilityPrefs] = useState<{
@@ -209,6 +230,76 @@ export const ProfileContainer: React.FC = () => {
     go("login");
   };
 
+  const openEditProfileModal = () => {
+    if (authUser) {
+      setEditUsername(authUser.username || "");
+      setEditEmail(authUser.email || "");
+      setEditCpf("");
+      setEditCv("");
+      setEditError(null);
+      setEditSuccess(null);
+      setIsEditProfileOpen(true);
+    }
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!authUser?.id) return;
+    setEditLoading(true);
+    setEditError(null);
+    setEditSuccess(null);
+    try {
+      await UserApiService.update(authUser.id, {
+        username: editUsername.trim(),
+        email: editEmail.trim(),
+        cpf: editCpf.trim() ? editCpf.trim() : undefined,
+        cv: editCv.trim() ? editCv.trim() : undefined,
+      });
+      await refreshUser();
+      setEditSuccess("Perfil atualizado com sucesso!");
+      setTimeout(() => {
+        setIsEditProfileOpen(false);
+        setEditSuccess(null);
+      }, 1200);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erro ao atualizar dados de perfil.";
+      setEditError(msg);
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setChangePasswordError("A nova senha e a confirmação não coincidem.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setChangePasswordError("A nova senha deve ter no mínimo 6 caracteres.");
+      return;
+    }
+    setChangePasswordLoading(true);
+    setChangePasswordError(null);
+    setChangePasswordSuccess(null);
+    try {
+      await AuthService.changePassword({ currentPassword, newPassword });
+      setChangePasswordSuccess("Senha alterada com sucesso!");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setTimeout(() => {
+        setIsChangePasswordOpen(false);
+        setChangePasswordSuccess(null);
+      }, 1200);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erro ao alterar senha. Verifique a senha atual.";
+      setChangePasswordError(msg);
+    } finally {
+      setChangePasswordLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Botão de retorno se estiver vendo outro perfil */}
@@ -308,14 +399,23 @@ export const ProfileContainer: React.FC = () => {
                     </button>
                   </>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={handleShare}
-                    className="px-3.5 py-2 rounded-lg border border-line hover:bg-surface text-xs font-semibold text-ink flex items-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <ShareIcon className="w-4 h-4 text-brand-blue" />
-                    <span>{sharedFeedback ? "Link copiado!" : "Compartilhar perfil"}</span>
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={openEditProfileModal}
+                      className="px-3.5 py-2 rounded-lg bg-brand-blue hover:bg-brand-navy text-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <span>Editar Perfil</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleShare}
+                      className="px-3.5 py-2 rounded-lg border border-line hover:bg-surface text-xs font-semibold text-ink flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <ShareIcon className="w-4 h-4 text-brand-blue" />
+                      <span>{sharedFeedback ? "Link copiado!" : "Compartilhar perfil"}</span>
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -491,6 +591,28 @@ export const ProfileContainer: React.FC = () => {
                 <CheckCircle className="w-4 h-4 text-emerald-600" /> Autenticado com Token Ativo
               </p>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setChangePasswordError(null);
+                setChangePasswordSuccess(null);
+                setCurrentPassword("");
+                setNewPassword("");
+                setConfirmPassword("");
+                setIsChangePasswordOpen(true);
+              }}
+              className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-surface text-left transition-colors cursor-pointer border border-line"
+            >
+              <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                <LockIcon className="w-4 h-4 text-brand-navy" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-ink">Alterar Senha</p>
+                <p className="text-xs text-muted">Atualizar credencial de segurança da conta</p>
+              </div>
+              <span className="text-xs font-bold text-brand-blue">Alterar →</span>
+            </button>
 
             <button
               type="button"
@@ -750,6 +872,196 @@ export const ProfileContainer: React.FC = () => {
                 Salvar Preferências
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Editar Perfil */}
+      {isEditProfileOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-line w-full max-w-md overflow-hidden">
+            <div className="p-5 border-b border-line flex items-center justify-between bg-surface">
+              <h3 className="text-base font-bold text-brand-navy">Editar Meu Perfil</h3>
+              <button
+                type="button"
+                onClick={() => setIsEditProfileOpen(false)}
+                className="w-8 h-8 rounded-full bg-white border border-line text-ink hover:bg-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateProfile} className="p-6 space-y-4">
+              {editError && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
+                  {editError}
+                </div>
+              )}
+              {editSuccess && (
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
+                  {editSuccess}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy uppercase mb-1">
+                  Nome / Nome Social *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editUsername}
+                  onChange={(e) => setEditUsername(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line text-sm focus:outline-hidden focus:border-brand-blue"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy uppercase mb-1">
+                  E-mail *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line text-sm focus:outline-hidden focus:border-brand-blue"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy uppercase mb-1">
+                  CPF (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={editCpf}
+                  onChange={(e) => setEditCpf(e.target.value)}
+                  placeholder="000.000.000-00"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line text-sm focus:outline-hidden focus:border-brand-blue"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy uppercase mb-1">
+                  Biografia & Resumo Profissional / Currículo
+                </label>
+                <textarea
+                  rows={3}
+                  value={editCv}
+                  onChange={(e) => setEditCv(e.target.value)}
+                  placeholder="Conte sobre sua formação, experiência e acessibilidades necessárias..."
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line text-sm focus:outline-hidden focus:border-brand-blue resize-none"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditProfileOpen(false)}
+                  className="w-1/2 py-2.5 rounded-xl border border-line text-ink text-xs font-bold hover:bg-surface cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={editLoading}
+                  className="w-1/2 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {editLoading ? "Salvando..." : "Salvar Alterações"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Alterar Senha */}
+      {isChangePasswordOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-line w-full max-w-md overflow-hidden">
+            <div className="p-5 border-b border-line flex items-center justify-between bg-surface">
+              <h3 className="text-base font-bold text-brand-navy">Alterar Senha de Acesso</h3>
+              <button
+                type="button"
+                onClick={() => setIsChangePasswordOpen(false)}
+                className="w-8 h-8 rounded-full bg-white border border-line text-ink hover:bg-slate-100 flex items-center justify-center text-sm font-bold cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleChangePassword} className="p-6 space-y-4">
+              {changePasswordError && (
+                <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
+                  {changePasswordError}
+                </div>
+              )}
+              {changePasswordSuccess && (
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold">
+                  {changePasswordSuccess}
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy uppercase mb-1">
+                  Senha Atual *
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Digite sua senha atual"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line text-sm focus:outline-hidden focus:border-brand-blue"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy uppercase mb-1">
+                  Nova Senha (mínimo 6 caracteres) *
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Digite a nova senha"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line text-sm focus:outline-hidden focus:border-brand-blue"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-brand-navy uppercase mb-1">
+                  Confirmar Nova Senha *
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirme a nova senha"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-line text-sm focus:outline-hidden focus:border-brand-blue"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsChangePasswordOpen(false)}
+                  className="w-1/2 py-2.5 rounded-xl border border-line text-ink text-xs font-bold hover:bg-surface cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={changePasswordLoading}
+                  className="w-1/2 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {changePasswordLoading ? "Alterando..." : "Atualizar Senha"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

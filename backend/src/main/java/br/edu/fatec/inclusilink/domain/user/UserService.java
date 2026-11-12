@@ -1,8 +1,12 @@
 package br.edu.fatec.inclusilink.domain.user;
 
 import br.edu.fatec.inclusilink.domain.auth.dto.UserResponseDto;
+import br.edu.fatec.inclusilink.domain.user.dto.UserUpdateRequestDto;
 import br.edu.fatec.inclusilink.entity.CompanyEntity;
 import br.edu.fatec.inclusilink.entity.UserEntity;
+import br.edu.fatec.inclusilink.enums.RoleName;
+import br.edu.fatec.inclusilink.exception.ConflictException;
+import br.edu.fatec.inclusilink.exception.ForbiddenException;
 import br.edu.fatec.inclusilink.exception.NotFoundException;
 import br.edu.fatec.inclusilink.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +46,49 @@ public class UserService {
         UserEntity user = userRepository.findByEmail(email.trim().toLowerCase())
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado com e-mail: " + email));
         return toResponseDto(user);
+    }
+
+    @Transactional
+    public UserResponseDto update(Long id, UserUpdateRequestDto request, String authenticatedEmail) {
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Usuário", id));
+
+        if (authenticatedEmail != null) {
+            UserEntity authUser = userRepository.findByEmail(authenticatedEmail.trim().toLowerCase())
+                    .orElseThrow(() -> new NotFoundException("Usuário autenticado não encontrado"));
+
+            boolean isSelf = authUser.getId().equals(user.getId());
+            boolean isAdmin = authUser.getRole() == RoleName.ROLE_ADMINISTRATOR;
+
+            if (!isSelf && !isAdmin) {
+                throw new ForbiddenException("Você não tem permissão para alterar os dados de outro usuário.");
+            }
+        }
+
+        if (request.getUsername() != null && !request.getUsername().isBlank()) {
+            user.setUsername(request.getUsername().trim());
+        }
+
+        if (request.getEmail() != null && !request.getEmail().isBlank()) {
+            String newEmail = request.getEmail().trim().toLowerCase();
+            if (!newEmail.equals(user.getEmail())) {
+                if (userRepository.findByEmail(newEmail).isPresent()) {
+                    throw new ConflictException("E-mail já cadastrado por outro usuário.");
+                }
+                user.setEmail(newEmail);
+            }
+        }
+
+        if (request.getCpf() != null && !request.getCpf().isBlank()) {
+            user.setCpf(request.getCpf().trim());
+        }
+
+        if (request.getCv() != null) {
+            user.setCv(request.getCv().trim());
+        }
+
+        UserEntity saved = userRepository.save(user);
+        return toResponseDto(saved);
     }
 
     private UserResponseDto toResponseDto(UserEntity user) {

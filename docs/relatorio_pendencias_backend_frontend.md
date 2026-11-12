@@ -32,9 +32,9 @@ Nas atualizações recentes (incluindo o ciclo de resolução de instabilidade d
    - Links mortos (`href="#"`) substituídos por ações funcionais e modais informativos em conformidade com a LGPD e WCAG 2.1 AA ([`SimpleFooter.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/components/SimpleFooter.tsx) e [`LoginPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/LoginPage.tsx)).
 
 ### Termômetro de Cobertura das Rotas do Backend:
-- 🟢 **Rotas Plenamente Integradas (Web e/ou Mobile conforme escopo):** ~82% (Autenticação, listagem/detalhes e publicação de vagas, gestão e triagem corporativa, diretório de empresas `/empresas` e detalhes `/empresas/:id`, perfis canônicos públicos `/perfil/:id`, exploração de membros da comunidade, histórico do candidato em `GET /my`, feed social, comentários, curtidas, notificações com unread count e popover no Web).
-- 🟡 **Rotas Parcialmente Integradas (Apenas leitura, ação única ou escopo específico):** ~5% (Módulo corporativo Web-only por design de negócio; histórico de candidaturas no Mobile apenas como contador).
-- 🔴 **Rotas 100% Ausentes no Frontend:** ~13% (Chat/WebSocket STOMP síncrono, edição e exclusão de posts pelo autor, cancelamento de candidatura individual `DELETE /job-applications/{id}`, motor algorítmico de personalização de feed).
+- 🟢 **Rotas Plenamente Integradas (Web e/ou Mobile conforme escopo):** ~90% (Autenticação, perfil de usuário com edição de dados e alteração de senha no Web e Mobile, perfis públicos `/users/{id}` no Web e Mobile, diretório de membros da comunidade `GET /users` no Web e Mobile, diretório corporativo `/empresas` e `/empresas/:id`, publicação/gestão/triagem de vagas, candidaturas, feed social com likes e comentários, notificações em tempo real com unread count).
+- 🟡 **Rotas Parcialmente Integradas (Apenas leitura, ação única ou escopo específico):** ~3% (Módulo corporativo Web-only por design de negócio; histórico de candidaturas no Mobile apenas como contador).
+- 🔴 **Rotas 100% Ausentes no Frontend:** ~7% (Chat/WebSocket STOMP síncrono, edição e exclusão de posts pelo autor, cancelamento de candidatura individual `DELETE /job-applications/{id}`, motor algorítmico de personalização de feed).
 
 ---
 
@@ -92,10 +92,10 @@ Nas atualizações recentes (incluindo o ciclo de resolução de instabilidade d
 | | `POST /notifications` | Disparo manual de notificação administrativa | 🔴 Ausente (Apenas DEV no front) | 🔴 Ausente |
 | | `GET /notifications/user/{uId}` | Filtro de notificações por ID de usuário | 🔴 Ausente | 🔴 Ausente |
 | **Perfil & Usuários** | `GET /auth/me` | Dados do usuário autenticado no token | 🟢 Integrado | 🟢 Integrado |
-| | `GET /users/{id}` | Visualização do perfil público de outros usuários | 🟢 Integrado (`/perfil/:id`) | 🔴 Ausente |
-| | `GET /users` | Listagem geral de usuários cadastrados | 🟢 Integrado (`/perfil/:id` e exploração de membros) | 🔴 Ausente |
-| | `PUT /users/{id}` | **Atualizar biografia, cargo, deficiência e dados** | 🔴 Ausente | 🔴 Ausente |
-| | `PUT /auth/change-password` | **Troca e recuperação de senha** | 🔴 Ausente | 🔴 Ausente |
+| | `GET /users/{id}` | Visualização do perfil público de outros usuários | 🟢 Integrado (`/perfil/:id`) | 🟢 Integrado (`UserProfilePage`) |
+| | `GET /users` | Listagem geral de usuários cadastrados | 🟢 Integrado (`/perfil/:id` e exploração de membros) | 🟢 Integrado (`CommunityMembersPage`) |
+| | `PUT /users/{id}` | **Atualizar biografia, cargo, deficiência e dados** | 🟢 Integrado (Modal Editar Perfil) | 🟢 Integrado (Dialog Editar Perfil) |
+| | `PUT /auth/change-password` | **Troca e recuperação de senha** | 🟢 Integrado (Modal Alterar Senha) | 🟢 Integrado (Dialog Alterar Senha) |
 | **Dev Tools** | `POST /populate` | Reset e carga de massa de testes (mocks) | 🔴 Só Swagger/Curl | 🔴 Só Swagger/Curl |
 | | `POST /clear` | Truncate das tabelas e recriação de admin | 🔴 Só Swagger/Curl | 🔴 Só Swagger/Curl |
 
@@ -144,6 +144,21 @@ Nas atualizações recentes (incluindo o ciclo de resolução de instabilidade d
     - Nova rota e página [`CompanyDetailsPage.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/pages/CompanyDetailsPage.tsx) consumindo `GET /companies/{id}`, `GET /jobs/company/{id}` e `GET /companies/{id}/users`.
     - Apresenta resumo corporativo, link canônico compartilhável, listagem de vagas abertas com links para candidatura (`/vagas/:jobId`) e membros da equipe com links diretos para seus perfis públicos (`/perfil/:userId`).
     - Integração no painel de gestão corporativa ([`CompanyContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/company/CompanyContainer.tsx)) com atalho *"Ver Perfil Público ↗"*.
+
+### 3.6. Gestão Integral de Perfil e Usuários (Web e Mobile)
+- **O que foi implementado e integrado:**
+  - **Backend**:
+    - Criado endpoint `PUT /users/{id}` em [`UserController.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/domain/user/UserController.java) com validação de autorização (próprio usuário ou administrador), verificação de e-mails duplicados e atualização de nome, e-mail, CPF e biografia/currículo.
+    - Criado endpoint `PUT /auth/change-password` em [`AuthController.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/domain/auth/AuthController.java) com verificação de senha atual via BCrypt (`passwordEncoder.matches`) e criptografia da nova senha.
+  - **Frontend Web**:
+    - Métodos `update` e `changePassword` em [`userService.ts`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/services/api/userService.ts) e [`authService.ts`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/services/api/authService.ts).
+    - Modal interativo *"Editar Perfil"* no card do perfil e modal *"Alterar Senha de Acesso"* na seção Conta e Sessão em [`ProfileContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/profile/ProfileContainer.tsx).
+    - Atualização imediata do contexto de autenticação com `refreshUser()`.
+  - **Mobile (Flutter)**:
+    - Criado serviço [`UserApiService`](file:///home/gzin/repositories/inclusilink/mobile/lib/core/api/user_api_service.dart) (`getById`, `getAll`, `update`) e método `changePassword` em [`AuthService`](file:///home/gzin/repositories/inclusilink/mobile/lib/core/api/auth_service.dart).
+    - Criada a página [`UserProfilePage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/user_profile_page.dart) para visualização pública de qualquer usuário por ID (`GET /users/{id}`).
+    - Criada a página [`CommunityMembersPage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/community_members_page.dart) para busca e listagem geral de membros da comunidade (`GET /users?search=`).
+    - Integrados diálogos nativos para *"Editar Perfil"* (`PUT /users/{id}`) e *"Alterar Senha"* (`PUT /auth/change-password`), além do link de compartilhamento público e atalho para membros da comunidade em [`ProfilePage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/main_pages/profile_page.dart).
 
 ---
 

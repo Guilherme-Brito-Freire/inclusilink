@@ -2,12 +2,14 @@ package br.edu.fatec.inclusilink.domain.auth;
 
 import br.edu.fatec.inclusilink.config.security.UserDetailsImpl;
 import br.edu.fatec.inclusilink.domain.auth.dto.AuthResponseDto;
+import br.edu.fatec.inclusilink.domain.auth.dto.ChangePasswordRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.LoginRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.RegisterRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.UserResponseDto;
 import br.edu.fatec.inclusilink.entity.CompanyEntity;
 import br.edu.fatec.inclusilink.entity.UserEntity;
 import br.edu.fatec.inclusilink.enums.RoleName;
+import br.edu.fatec.inclusilink.exception.BadRequestException;
 import br.edu.fatec.inclusilink.exception.ConflictException;
 import br.edu.fatec.inclusilink.exception.NotFoundException;
 import br.edu.fatec.inclusilink.repository.CompanyRepository;
@@ -109,5 +111,17 @@ public class AuthService {
                 .companyName(company != null ? company.getName() : null)
                 .cv(user.getCv())
                 .build();
+    }
+
+    public void changePassword(String email, ChangePasswordRequestDto request) {
+        UserEntity user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new NotFoundException("Usuário não encontrado com e-mail: " + email));
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new BadRequestException("A senha atual informada está incorreta.");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 }

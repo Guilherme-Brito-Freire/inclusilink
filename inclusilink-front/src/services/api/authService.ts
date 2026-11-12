@@ -34,6 +34,10 @@ export class AuthService {
     return ApiClient.get<AuthResponse>("/auth/me", options);
   }
 
+  public static async changePassword(payload: { currentPassword: string; newPassword: string }): Promise<void> {
+    return ApiClient.put<void>("/auth/change-password", payload);
+  }
+
   public static logout(): void {
     ApiClient.removeToken();
   }

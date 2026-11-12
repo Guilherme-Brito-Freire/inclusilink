@@ -33,6 +33,16 @@ class AuthService {
     return response is Map<String, dynamic> ? response : null;
   }
 
+  static Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await ApiClient.put('/auth/change-password', {
+      'currentPassword': currentPassword,
+      'newPassword': newPassword,
+    });
+  }
+
   static Future<void> logout() async {
     await ApiClient.removeToken();
   }
