@@ -45,4 +45,7 @@ public class UserEntity {
 
     @Column(columnDefinition = "TEXT")
     private String cv;
+
+    @Column(name = "avatar_url")
+    private String avatarUrl;
 }

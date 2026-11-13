@@ -9,6 +9,7 @@ export interface UserProfileResponse {
   companyId?: number;
   companyName?: string;
   cv?: string;
+  avatarUrl?: string;
 }
 
 export interface UserUpdateRequest {
@@ -30,5 +31,15 @@ export class UserApiService {
 
   public static async update(id: number, data: UserUpdateRequest): Promise<UserProfileResponse> {
     return ApiClient.put<UserProfileResponse>(`/users/${id}`, data);
+  }
+
+  public static async uploadAvatar(id: number, file: File): Promise<UserProfileResponse> {
+    const formData = new FormData();
+    formData.append("file", file);
+    return ApiClient.patch<UserProfileResponse>(`/users/${id}/avatar`, formData);
+  }
+
+  public static async deleteAvatar(id: number): Promise<UserProfileResponse> {
+    return ApiClient.delete<UserProfileResponse>(`/users/${id}/avatar`);
   }
 }

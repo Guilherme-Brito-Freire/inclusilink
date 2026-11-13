@@ -4,6 +4,7 @@ import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_app_bar.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_button.dart';
 import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
+import 'package:inclusilink_mobile/core/widgets/profile_picture.dart';
 
 class UserProfilePage extends StatefulWidget {
   final int userId;
@@ -98,7 +99,6 @@ class _UserProfilePageState extends State<UserProfilePage> {
     final isCompany = role == 'ROLE_COMPANY';
     final companyName = _user!['companyName']?.toString();
     final cv = _user!['cv']?.toString();
-    final initials = (username.isNotEmpty ? username.substring(0, username.length >= 2 ? 2 : 1) : 'U').toUpperCase();
 
     return Scaffold(
       appBar: const CustomAppBar(),
@@ -107,18 +107,11 @@ class _UserProfilePageState extends State<UserProfilePage> {
         padding: const EdgeInsets.fromLTRB(16, 20, 16, 40),
         child: Column(
           children: [
-            // Avatar circular
-            CircleAvatar(
-              radius: 46,
-              backgroundColor: AppColors.primary,
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  color: AppColors.white,
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+            // Avatar do usuário (Foto MinIO ou Iniciais)
+            ProfilePicture(
+              size: 96,
+              imageUrl: _user!['avatarUrl']?.toString(),
+              name: username,
             ),
             const SizedBox(height: 14),
 

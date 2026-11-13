@@ -10,6 +10,7 @@ export interface CurrentUser {
   role: string;
   companyId?: number;
   companyName?: string;
+  avatarUrl?: string;
 }
 
 export interface AuthContextType {
@@ -51,6 +52,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           role: userData.role || "ROLE_CUSTOMER",
           companyId: userData.companyId,
           companyName: userData.companyName,
+          avatarUrl: userData.avatarUrl,
         });
       }
     } catch (err: any) {

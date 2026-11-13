@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:inclusilink_mobile/core/api/auth_service.dart';
 import 'package:inclusilink_mobile/core/api/job_application_api_service.dart';
 import 'package:inclusilink_mobile/core/api/user_api_service.dart';
@@ -24,6 +25,7 @@ class _ProfilePageState extends State<ProfilePage>
   bool get wantKeepAlive => true;
 
   int? _userId;
+  String? _avatarUrl;
   String _userName = 'Gabriel Silva';
   String _userEmail = '';
   String? _userCpf;
@@ -53,6 +55,7 @@ class _ProfilePageState extends State<ProfilePage>
       setState(() {
         if (userData != null && userData.isNotEmpty) {
           _userId = userData['id'] as int?;
+          _avatarUrl = userData['avatarUrl']?.toString();
           _userName = userData['name']?.toString() ??
               userData['username']?.toString() ??
               _userName;
@@ -370,6 +373,128 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
+  Future<void> _pickAndUploadAvatar(ImageSource source) async {
+    if (_userId == null) return;
+    try {
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 85,
+      );
+
+      if (pickedFile == null || !mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enviando nova foto de perfil...'),
+          duration: Duration(seconds: 1),
+        ),
+      );
+
+      final updated = await UserApiService.uploadAvatar(_userId!, pickedFile.path);
+      if (!mounted) return;
+
+      PaintingBinding.instance.imageCache.clear();
+      PaintingBinding.instance.imageCache.clearLiveImages();
+
+      setState(() {
+        _avatarUrl = updated['avatarUrl']?.toString();
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Foto de perfil atualizada com sucesso!'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Erro ao atualizar foto de perfil.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  void _showAvatarOptions() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Foto de Perfil',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_outlined, color: AppColors.primary),
+                  title: const Text('Tirar foto (Câmera)'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _pickAndUploadAvatar(ImageSource.camera);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined, color: AppColors.primary),
+                  title: const Text('Escolher da galeria'),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _pickAndUploadAvatar(ImageSource.gallery);
+                  },
+                ),
+                if (_avatarUrl != null && _avatarUrl!.isNotEmpty)
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                    title: const Text(
+                      'Remover foto (usar iniciais)',
+                      style: TextStyle(color: Colors.red),
+                    ),
+                    onTap: () async {
+                      Navigator.of(ctx).pop();
+                      if (_userId == null) return;
+                      try {
+                        await UserApiService.deleteAvatar(_userId!);
+                        if (!mounted) return;
+                        PaintingBinding.instance.imageCache.clear();
+                        PaintingBinding.instance.imageCache.clearLiveImages();
+                        setState(() {
+                          _avatarUrl = null;
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Foto removida. Suas iniciais estão ativas!'),
+                            duration: Duration(seconds: 2),
+                          ),
+                        );
+                      } catch (_) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Erro ao remover foto.')),
+                        );
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -396,21 +521,36 @@ class _ProfilePageState extends State<ProfilePage>
               child: Stack(
                 alignment: Alignment.bottomRight,
                 children: [
-                  const ProfilePicture(size: 108),
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: AppColors.white,
-                        width: 2,
+                  ProfilePicture(
+                    size: 108,
+                    imageUrl: _avatarUrl,
+                    name: _userName,
+                  ),
+                  InkWell(
+                    onTap: _showAvatarOptions,
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.white,
+                          width: 2.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.black.withValues(alpha: 0.15),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
                       ),
-                    ),
-                    child: const Icon(
-                      Icons.camera_alt_outlined,
-                      color: AppColors.white,
-                      size: 16,
+                      child: const Icon(
+                        Icons.camera_alt_rounded,
+                        color: AppColors.white,
+                        size: 17,
+                      ),
                     ),
                   ),
                 ],

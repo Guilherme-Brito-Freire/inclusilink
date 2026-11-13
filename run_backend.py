@@ -52,18 +52,18 @@ def check_docker_available() -> bool:
 
 
 def start_postgres_container(root_dir: Path) -> bool:
-    """Inicia o container do PostgreSQL via docker compose se ainda não estiver rodando."""
-    print("🐘 Verificando/iniciando banco de dados PostgreSQL via Docker...")
+    """Inicia os containers do PostgreSQL e MinIO via docker compose se ainda não estiverem rodando."""
+    print("🐘 Verificando/iniciando PostgreSQL e MinIO via Docker...")
     try:
         subprocess.run(
-            ["docker", "compose", "up", "-d", "postgres"],
+            ["docker", "compose", "up", "-d", "postgres", "minio"],
             cwd=root_dir,
             check=True,
         )
-        print("✅ PostgreSQL pronto no Docker!")
+        print("✅ PostgreSQL e MinIO prontos no Docker!")
         return True
     except subprocess.CalledProcessError as e:
-        print(f"⚠️  Aviso: Falha ao iniciar container postgres: {e}", file=sys.stderr)
+        print(f"⚠️  Aviso: Falha ao iniciar containers (postgres/minio): {e}", file=sys.stderr)
         return False
 
 

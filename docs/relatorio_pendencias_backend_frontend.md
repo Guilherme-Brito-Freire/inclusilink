@@ -95,6 +95,9 @@ Nas atualizações recentes (incluindo o ciclo de resolução de instabilidade d
 | | `GET /users/{id}` | Visualização do perfil público de outros usuários | 🟢 Integrado (`/perfil/:id`) | 🟢 Integrado (`UserProfilePage`) |
 | | `GET /users` | Listagem geral de usuários cadastrados | 🟢 Integrado (`/perfil/:id` e exploração de membros) | 🟢 Integrado (`CommunityMembersPage`) |
 | | `PUT /users/{id}` | **Atualizar biografia, cargo, deficiência e dados** | 🟢 Integrado (Modal Editar Perfil) | 🟢 Integrado (Dialog Editar Perfil) |
+| | `PATCH /users/{id}/avatar` | **Upload de foto de perfil no MinIO (ou iniciais)** | 🟢 Integrado (Seletor Web) | 🟢 Integrado (Câmera & Galeria) |
+| | `GET /users/{id}/avatar` | **Streaming/download da foto de perfil do MinIO** | 🟢 Integrado | 🟢 Integrado |
+| | `DELETE /users/{id}/avatar` | **Remover foto de perfil e voltar às iniciais** | 🟢 Integrado | 🟢 Integrado |
 | | `PUT /auth/change-password` | **Troca e recuperação de senha** | 🟢 Integrado (Modal Alterar Senha) | 🟢 Integrado (Dialog Alterar Senha) |
 | **Dev Tools** | `POST /populate` | Reset e carga de massa de testes (mocks) | 🔴 Só Swagger/Curl | 🔴 Só Swagger/Curl |
 | | `POST /clear` | Truncate das tabelas e recriação de admin | 🔴 Só Swagger/Curl | 🔴 Só Swagger/Curl |
@@ -145,20 +148,35 @@ Nas atualizações recentes (incluindo o ciclo de resolução de instabilidade d
     - Apresenta resumo corporativo, link canônico compartilhável, listagem de vagas abertas com links para candidatura (`/vagas/:jobId`) e membros da equipe com links diretos para seus perfis públicos (`/perfil/:userId`).
     - Integração no painel de gestão corporativa ([`CompanyContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/company/CompanyContainer.tsx)) com atalho *"Ver Perfil Público ↗"*.
 
-### 3.6. Gestão Integral de Perfil e Usuários (Web e Mobile)
+### 3.6. Gestão Integral de Perfil, Usuários e Armazenamento MinIO (Web e Mobile)
 - **O que foi implementado e integrado:**
+  - **Infraestrutura MinIO (Docker Compose)**:
+    - Adicionado o container oficial do **MinIO S3** no [`compose.yaml`](file:///home/gzin/repositories/inclusilink/compose.yaml) com portas `9000` (API S3) e `9001` (Console Web) e volume persistente `minio_data`.
+    - Variáveis de ambiente configuradas no [`.env`](file:///home/gzin/repositories/inclusilink/.env) e repassadas ao container do Spring Boot.
   - **Backend**:
-    - Criado endpoint `PUT /users/{id}` em [`UserController.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/domain/user/UserController.java) com validação de autorização (próprio usuário ou administrador), verificação de e-mails duplicados e atualização de nome, e-mail, CPF e biografia/currículo.
-    - Criado endpoint `PUT /auth/change-password` em [`AuthController.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/domain/auth/AuthController.java) com verificação de senha atual via BCrypt (`passwordEncoder.matches`) e criptografia da nova senha.
+    - Dependência `io.minio:minio` adicionada ao [`pom.xml`](file:///home/gzin/repositories/inclusilink/backend/pom.xml).
+    - Criados [`MinioConfig.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/config/minio/MinioConfig.java) e [`MinioService.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/service/MinioService.java) com inicialização automática do bucket `inclusilink-avatars`.
+    - Adicionado campo `avatarUrl` em [`UserEntity.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/entity/UserEntity.java), iniciando vazio (`null`).
+    - Criado endpoint `PATCH /users/{id}/avatar` em [`UserController.java`](file:///home/gzin/repositories/inclusilink/backend/src/main/java/br/edu/fatec/inclusilink/domain/user/UserController.java) para upload multipart de foto de perfil.
+    - Criado endpoint `GET /users/{id}/avatar` servindo os bytes da imagem diretamente do MinIO com `Cache-Control`.
+    - Criado endpoint `DELETE /users/{id}/avatar` para exclusão e retorno para o estado sem foto (iniciais).
+    - Criados endpoints `PUT /users/{id}` (atualização de dados) e `PUT /auth/change-password` (troca de senha via BCrypt).
   - **Frontend Web**:
-    - Métodos `update` e `changePassword` em [`userService.ts`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/services/api/userService.ts) e [`authService.ts`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/services/api/authService.ts).
-    - Modal interativo *"Editar Perfil"* no card do perfil e modal *"Alterar Senha de Acesso"* na seção Conta e Sessão em [`ProfileContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/profile/ProfileContainer.tsx).
-    - Atualização imediata do contexto de autenticação com `refreshUser()`.
+    - Suporte a `FormData` no [`HttpClient.ts`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/services/http/HttpClient.ts).
+    - Métodos `uploadAvatar` e `deleteAvatar` em [`userService.ts`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/services/api/userService.ts).
+    - No [`ProfileContainer.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/feature/profile/ProfileContainer.tsx):
+      - Se sem foto: exibe as iniciais do nome com visual contrastante.
+      - Se com foto: exibe a imagem servida pelo backend/MinIO com botão de remoção rápida.
+      - Botão de câmera com seletor nativo de arquivos de imagem (`input file`), atualizando o perfil imediatamente.
+    - Atualizado o avatar do topo no [`MainHeader.tsx`](file:///home/gzin/repositories/inclusilink/inclusilink-front/src/components/MainHeader.tsx).
   - **Mobile (Flutter)**:
-    - Criado serviço [`UserApiService`](file:///home/gzin/repositories/inclusilink/mobile/lib/core/api/user_api_service.dart) (`getById`, `getAll`, `update`) e método `changePassword` em [`AuthService`](file:///home/gzin/repositories/inclusilink/mobile/lib/core/api/auth_service.dart).
-    - Criada a página [`UserProfilePage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/user_profile_page.dart) para visualização pública de qualquer usuário por ID (`GET /users/{id}`).
-    - Criada a página [`CommunityMembersPage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/community_members_page.dart) para busca e listagem geral de membros da comunidade (`GET /users?search=`).
-    - Integrados diálogos nativos para *"Editar Perfil"* (`PUT /users/{id}`) e *"Alterar Senha"* (`PUT /auth/change-password`), além do link de compartilhamento público e atalho para membros da comunidade em [`ProfilePage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/main_pages/profile_page.dart).
+    - Adicionado pacote `image_picker` e suporte a `patchMultipart` em [`api_client.dart`](file:///home/gzin/repositories/inclusilink/mobile/lib/core/api/api_client.dart).
+    - Métodos `uploadAvatar` e `deleteAvatar` em [`user_api_service.dart`](file:///home/gzin/repositories/inclusilink/mobile/lib/core/api/user_api_service.dart).
+    - Componente [`ProfilePicture`](file:///home/gzin/repositories/inclusilink/mobile/lib/core/widgets/profile_picture.dart) adaptado: se `imageUrl` for nulo/vazio, exibe as iniciais do nome (`name`).
+    - No [`ProfilePage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/main_pages/profile_page.dart):
+      - Botão de câmera abre modal/bottom sheet nativo com opções: *"Tirar foto (Câmera)"*, *"Escolher da galeria"* e *"Remover foto (usar iniciais)"*.
+      - Integração com `image_picker`, envio direto da foto para o MinIO e feedback via `SnackBar`.
+    - Páginas [`UserProfilePage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/user_profile_page.dart) e [`CommunityMembersPage`](file:///home/gzin/repositories/inclusilink/mobile/lib/features/presentation/pages/community_members_page.dart) integradas.
 
 ---
 

@@ -10,6 +10,7 @@ export interface AuthResponse {
   role: string;
   companyId?: number;
   companyName?: string;
+  avatarUrl?: string;
 }
 
 export class AuthService {

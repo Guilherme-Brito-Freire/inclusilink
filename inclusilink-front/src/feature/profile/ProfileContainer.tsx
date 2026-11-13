@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import { useJobApplications } from "../../hooks/useJobApplications";
@@ -15,13 +15,13 @@ import {
   AccessIcon,
   BellIcon,
   BriefcaseIcon,
+  CameraIcon,
   CheckCircle,
   LockIcon,
   LogoutIcon,
   PinIcon,
   ShareIcon,
 } from "../../components/ui/Icons";
-import { IMG_AVATAR } from "../../config/images";
 
 export const ProfileContainer: React.FC = () => {
   const { id: routeId } = useParams<{ id?: string }>();
@@ -65,6 +65,13 @@ export const ProfileContainer: React.FC = () => {
   const [changePasswordLoading, setChangePasswordLoading] = useState(false);
   const [changePasswordError, setChangePasswordError] = useState<string | null>(null);
   const [changePasswordSuccess, setChangePasswordSuccess] = useState<string | null>(null);
+
+  // Estados: Avatar / Foto de Perfil
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarFeedback, setAvatarFeedback] = useState<string | null>(null);
+  const [avatarVersion, setAvatarVersion] = useState<number>(Date.now());
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
 
   const [isAccessibilityModalOpen, setIsAccessibilityModalOpen] = useState(false);
   const [accessibilityPrefs, setAccessibilityPrefs] = useState<{
@@ -142,8 +149,16 @@ export const ProfileContainer: React.FC = () => {
   useEffect(() => {
     if (isViewingOtherUser && targetIdNum) {
       loadOtherUserProfile(targetIdNum);
+    } else if (!isViewingOtherUser && authUser?.id) {
+      refreshUser();
     }
-  }, [isViewingOtherUser, targetIdNum, loadOtherUserProfile]);
+  }, [isViewingOtherUser, targetIdNum, authUser?.id, loadOtherUserProfile, refreshUser]);
+
+  const activeAvatarUrl = isViewingOtherUser ? targetUser?.avatarUrl : authUser?.avatarUrl;
+
+  useEffect(() => {
+    setAvatarLoadError(false);
+  }, [activeAvatarUrl]);
 
   useEffect(() => {
     loadCommunityMembers();
@@ -300,6 +315,62 @@ export const ProfileContainer: React.FC = () => {
     }
   };
 
+  const getFullAvatarUrl = (path?: string) => {
+    if (!path) return undefined;
+    const resolvedPath =
+      path.startsWith("http://") || path.startsWith("https://")
+        ? path
+        : `${(import.meta as any).env?.VITE_API_URL || "http://localhost:8080"}${path.startsWith("/") ? path : `/${path}`}`;
+    return `${resolvedPath}${resolvedPath.includes("?") ? "&" : "?"}v=${avatarVersion}`;
+  };
+
+  const handleAvatarFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !authUser?.id) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Por favor selecione um arquivo de imagem válido (PNG, JPEG, WEBP).");
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    setAvatarFeedback(null);
+    setAvatarLoadError(false);
+    try {
+      await UserApiService.uploadAvatar(authUser.id, file);
+      setAvatarVersion(Date.now());
+      await refreshUser();
+      setAvatarFeedback("Foto de perfil atualizada!");
+      setTimeout(() => setAvatarFeedback(null), 3000);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erro ao atualizar foto de perfil.";
+      alert(msg);
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!authUser?.id || !confirm("Deseja remover sua foto de perfil e voltar a exibir as iniciais?")) return;
+    setIsUploadingAvatar(true);
+    setAvatarLoadError(false);
+    try {
+      await UserApiService.deleteAvatar(authUser.id);
+      setAvatarVersion(Date.now());
+      await refreshUser();
+      setAvatarFeedback("Foto removida. Iniciais ativas.");
+      setTimeout(() => setAvatarFeedback(null), 3000);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Erro ao remover foto de perfil.";
+      alert(msg);
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Botão de retorno se estiver vendo outro perfil */}
@@ -348,25 +419,70 @@ export const ProfileContainer: React.FC = () => {
       {/* Card Principal do Perfil */}
       <div className="rounded-2xl bg-white border border-line p-7 shadow-xs">
         <div className="flex flex-col md:flex-row items-center md:items-start gap-6">
-          <div className="relative">
-            {!isViewingOtherUser ? (
+          <div className="relative group">
+            {getFullAvatarUrl(isViewingOtherUser ? targetUser?.avatarUrl : authUser?.avatarUrl) && !avatarLoadError ? (
               <img
-                src={IMG_AVATAR}
+                src={getFullAvatarUrl(isViewingOtherUser ? targetUser?.avatarUrl : authUser?.avatarUrl)}
                 alt={`Foto de perfil de ${displayName}`}
-                className="w-24 h-24 rounded-full object-cover border-4 border-brand-mint"
+                onError={() => setAvatarLoadError(true)}
+                className="w-24 h-24 rounded-full object-cover border-4 border-brand-mint bg-surface shadow-xs"
               />
             ) : (
-              <div className="w-24 h-24 rounded-full bg-brand-sky text-brand-blue font-extrabold text-2xl flex items-center justify-center border-4 border-brand-mint">
+              <div className="w-24 h-24 rounded-full bg-brand-sky text-brand-blue font-extrabold text-2xl flex items-center justify-center border-4 border-brand-mint shadow-xs select-none">
                 {userInitials}
               </div>
             )}
+
             <span
               className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white"
               title="Online"
             />
+
+            {!isViewingOtherUser && (
+              <>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={handleAvatarFileSelected}
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                />
+                <div className="absolute -bottom-1 -right-1 flex items-center gap-1">
+                  {authUser?.avatarUrl && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveAvatar}
+                      title="Remover foto e voltar a usar as iniciais"
+                      disabled={isUploadingAvatar}
+                      className="w-6 h-6 rounded-full bg-white hover:bg-red-50 text-red-600 flex items-center justify-center shadow-xs border border-line cursor-pointer text-xs font-bold transition-colors"
+                    >
+                      ✕
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploadingAvatar}
+                    title="Alterar foto de perfil"
+                    className="w-8 h-8 rounded-full bg-brand-blue hover:bg-brand-navy text-white flex items-center justify-center shadow-md cursor-pointer border-2 border-white transition-all transform hover:scale-105"
+                  >
+                    {isUploadingAvatar ? (
+                      <InclusiSpinner size="sm" />
+                    ) : (
+                      <CameraIcon className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="flex-1 text-center md:text-left space-y-2">
+            {avatarFeedback && (
+              <div className="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200 animate-in fade-in">
+                ✓ {avatarFeedback}
+              </div>
+            )}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-extrabold text-brand-navy">{displayName}</h2>
@@ -671,9 +787,17 @@ export const ProfileContainer: React.FC = () => {
                     className="p-3 rounded-xl border border-line bg-surface hover:bg-white hover:border-brand-teal/40 transition-all flex flex-col justify-between space-y-3"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-brand-sky text-brand-blue font-bold text-xs flex items-center justify-center shrink-0">
-                        {initials}
-                      </div>
+                      {member.avatarUrl ? (
+                        <img
+                          src={getFullAvatarUrl(member.avatarUrl)}
+                          alt={member.username}
+                          className="w-10 h-10 rounded-full object-cover border border-brand-mint shrink-0"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-brand-sky text-brand-blue font-bold text-xs flex items-center justify-center shrink-0">
+                          {initials}
+                        </div>
+                      )}
                       <div className="min-w-0 flex-1">
                         <p className="text-xs font-bold text-brand-navy truncate">{member.username}</p>
                         <p className="text-[11px] text-muted truncate">{member.email}</p>

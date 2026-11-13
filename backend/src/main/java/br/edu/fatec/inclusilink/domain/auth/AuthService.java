@@ -6,6 +6,7 @@ import br.edu.fatec.inclusilink.domain.auth.dto.ChangePasswordRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.LoginRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.RegisterRequestDto;
 import br.edu.fatec.inclusilink.domain.auth.dto.UserResponseDto;
+import br.edu.fatec.inclusilink.domain.user.UserService;
 import br.edu.fatec.inclusilink.entity.CompanyEntity;
 import br.edu.fatec.inclusilink.entity.UserEntity;
 import br.edu.fatec.inclusilink.enums.RoleName;
@@ -51,6 +52,7 @@ public class AuthService {
                 .role(user.getRole())
                 .companyId(company != null ? company.getId() : null)
                 .companyName(company != null ? company.getName() : null)
+                .avatarUrl(UserService.buildAvatarUrl(user))
                 .build();
     }
 
@@ -77,6 +79,7 @@ public class AuthService {
                 .cpf(request.getCpf())
                 .role(role)
                 .company(company)
+                .avatarUrl(null)
                 .build();
 
         UserEntity saved = userRepository.save(user);
@@ -92,6 +95,7 @@ public class AuthService {
                 .role(saved.getRole())
                 .companyId(company != null ? company.getId() : null)
                 .companyName(company != null ? company.getName() : null)
+                .avatarUrl(UserService.buildAvatarUrl(saved))
                 .build();
     }
 
@@ -110,6 +114,7 @@ public class AuthService {
                 .companyId(company != null ? company.getId() : null)
                 .companyName(company != null ? company.getName() : null)
                 .cv(user.getCv())
+                .avatarUrl(UserService.buildAvatarUrl(user))
                 .build();
     }
 

@@ -15,6 +15,24 @@ services:
       timeout: 5s
       retries: 5
 
+  minio:
+    image: 'alpine/minio:latest-release'
+    user: root
+    command: server /data --console-address ":9001"
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:9000/minio/health/live || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   backend:
     build:
       context: ./backend
@@ -33,6 +51,17 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - ISSUER=${ISSUER}
 
+      - MINIO_URL=http://minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:-minioadmin}
+      - MINIO_BUCKET_NAME=${MINIO_BUCKET_NAME:-inclusilink-avatars}
+
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+
+volumes:
+  minio_data:
+

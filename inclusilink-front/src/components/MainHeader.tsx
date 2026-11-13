@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useNavigation } from "../hooks/useNavigation";
 import { useAuth } from "../hooks/useAuth";
@@ -20,7 +20,12 @@ export const MainHeader = ({
   const { user: authUser, isAuthenticated } = useAuth();
   const { unreadCount: apiUnread } = useNotifications(isAuthenticated);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const go = goProp ?? navGo;
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [authUser?.avatarUrl]);
 
   const displayUnread = isAuthenticated ? apiUnread : 0;
 
@@ -137,9 +142,22 @@ export const MainHeader = ({
               onClick={handleProfileClick}
               className="flex items-center gap-3 cursor-pointer"
             >
-              <span className="w-10 h-10 rounded-full bg-brand-sky text-brand-blue text-xs font-bold flex items-center justify-center">
-                {resolvedUser.initials}
-              </span>
+              {authUser?.avatarUrl && !avatarError ? (
+                <img
+                  src={
+                    authUser.avatarUrl.startsWith("http")
+                      ? authUser.avatarUrl
+                      : `${(import.meta as any).env?.VITE_API_URL || "http://localhost:8080"}${authUser.avatarUrl}`
+                  }
+                  alt={resolvedUser.name}
+                  onError={() => setAvatarError(true)}
+                  className="w-10 h-10 rounded-full object-cover border border-brand-mint"
+                />
+              ) : (
+                <span className="w-10 h-10 rounded-full bg-brand-sky text-brand-blue text-xs font-bold flex items-center justify-center">
+                  {resolvedUser.initials}
+                </span>
+              )}
               <span className="hidden sm:block text-left leading-tight">
                 <span className="block text-sm font-bold text-brand-navy">{resolvedUser.name}</span>
                 <span className="block text-xs text-muted">{resolvedUser.role}</span>

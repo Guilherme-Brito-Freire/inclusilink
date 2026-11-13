@@ -140,4 +140,35 @@ class ApiClient {
   static Future<dynamic> put(String endpoint, [dynamic body]) => request(endpoint: endpoint, method: 'PUT', body: body);
   static Future<dynamic> patch(String endpoint, [dynamic body]) => request(endpoint: endpoint, method: 'PATCH', body: body);
   static Future<dynamic> delete(String endpoint) => request(endpoint: endpoint, method: 'DELETE');
+
+  static Future<dynamic> patchMultipart({
+    required String endpoint,
+    required String fieldName,
+    required String filePath,
+  }) async {
+    final url = Uri.parse('${ApiConfig.baseUrl}$endpoint');
+    final token = await getToken();
+
+    final req = http.MultipartRequest('PATCH', url);
+    if (token != null) {
+      req.headers['Authorization'] = 'Bearer $token';
+    }
+
+    req.files.add(await http.MultipartFile.fromPath(fieldName, filePath));
+
+    final streamedResponse = await req.send().timeout(ApiConfig.timeout);
+    final response = await http.Response.fromStream(streamedResponse);
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.body.isNotEmpty) {
+        return jsonDecode(utf8.decode(response.bodyBytes));
+      }
+      return {};
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: 'Falha no upload do arquivo (${response.statusCode})',
+    );
+  }
 }

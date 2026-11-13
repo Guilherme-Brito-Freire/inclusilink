@@ -179,6 +179,10 @@ export class HttpClient {
       ...(options.headers as Record<string, string>),
     };
 
+    if (options.body instanceof FormData) {
+      delete headers["Content-Type"];
+    }
+
     if (activeToken) {
       headers["Authorization"] = `Bearer ${activeToken}`;
     }

@@ -19,4 +19,5 @@ public class UserResponseDto {
     private Long companyId;
     private String companyName;
     private String cv;
+    private String avatarUrl;
 }
