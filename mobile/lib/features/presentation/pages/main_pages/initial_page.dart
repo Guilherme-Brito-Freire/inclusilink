@@ -3,6 +3,7 @@ import 'package:inclusilink_mobile/core/api/feed_api_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
 import 'package:inclusilink_mobile/core/widgets/skeletons/shimmer_skeletons.dart';
+import 'package:inclusilink_mobile/features/data/mocks/feed_posts_mock.dart';
 import 'package:inclusilink_mobile/features/data/models/feed_post_model.dart';
 import 'package:inclusilink_mobile/features/presentation/widgets/create_post_bottom_sheet.dart';
 import 'package:inclusilink_mobile/features/presentation/widgets/post_card.dart';
@@ -42,14 +43,14 @@ class _InitialPageState extends State<InitialPage>
         });
       } else {
         setState(() {
-          _posts = [];
+          _posts = List<FeedPostModel>.from(kMockFeedPosts);
           _isLoading = false;
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
-          _posts = [];
+          _posts = List<FeedPostModel>.from(kMockFeedPosts);
           _isLoading = false;
         });
       }

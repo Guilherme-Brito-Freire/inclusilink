@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:inclusilink_mobile/features/data/models/job_opportunity_model.dart';
 
 const List<String> kExploreFilters = [
+  'Todos',
   'Mais próximas',
   'Até 5 km',
   'Híbrido',

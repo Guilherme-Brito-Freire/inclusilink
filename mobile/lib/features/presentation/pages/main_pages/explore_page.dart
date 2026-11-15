@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:inclusilink_mobile/core/api/job_api_service.dart';
+import 'package:inclusilink_mobile/core/services/job_application_manager.dart';
 import 'package:inclusilink_mobile/core/services/location_distance_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
@@ -23,7 +24,7 @@ class _ExplorePageState extends State<ExplorePage>
   bool get wantKeepAlive => true;
 
   final TextEditingController _searchController = TextEditingController();
-  String _selectedFilter = kExploreFilters.first;
+  String _selectedFilter = 'Todos';
   String _selectedDistanceRadius = 'Qualquer distância';
 
   List<JobOpportunityModel> _jobs = [];
@@ -36,6 +37,7 @@ class _ExplorePageState extends State<ExplorePage>
   @override
   void initState() {
     super.initState();
+    JobApplicationManager.init();
     _loadJobs();
   }
 
@@ -49,7 +51,7 @@ class _ExplorePageState extends State<ExplorePage>
     setState(() => _isLoading = true);
 
     String? workModelParam;
-    if (_selectedFilter != 'Todos') {
+    if (['Híbrido', 'Presencial', 'Remoto'].contains(_selectedFilter)) {
       workModelParam = _selectedFilter;
     }
 
@@ -66,8 +68,32 @@ class _ExplorePageState extends State<ExplorePage>
         loaded = rawJobs
             .map((item) => JobOpportunityModel.fromJson(item as Map<String, dynamic>))
             .toList();
+      } else if (_searchController.text.trim().isEmpty && workModelParam == null) {
+        // Se a API ainda não tiver registros (ex: banco zerado), exibe oportunidades modelo para demonstração
+        loaded = List<JobOpportunityModel>.from(kMockJobOpportunities);
       } else {
         loaded = [];
+      }
+
+      // Filtro local de deficiência / acessibilidade se selecionado na barra de chips
+      if (_selectedFilter == 'Libras') {
+        loaded = loaded.where((j) =>
+          j.accessibilityBadges.any((b) => b.toLowerCase().contains('libras')) ||
+          j.fullDescription.toLowerCase().contains('libras') ||
+          j.roleTitle.toLowerCase().contains('libras')
+        ).toList();
+      } else if (_selectedFilter == 'Cadeirante') {
+        loaded = loaded.where((j) =>
+          j.accessibilityBadges.any((b) =>
+            b.toLowerCase().contains('cadeirante') ||
+            b.toLowerCase().contains('rampa') ||
+            b.toLowerCase().contains('elevador') ||
+            b.toLowerCase().contains('piso') ||
+            b.toLowerCase().contains('acesso')
+          ) ||
+          j.fullDescription.toLowerCase().contains('cadeirante') ||
+          j.fullDescription.toLowerCase().contains('acessibilidade')
+        ).toList();
       }
 
       setState(() {
@@ -78,10 +104,40 @@ class _ExplorePageState extends State<ExplorePage>
       _calculateAllDistances(loaded);
     } catch (_) {
       if (mounted) {
+        // Fallback resiliente para modo visitante ou falha de rede/offline
+        var fallback = List<JobOpportunityModel>.from(kMockJobOpportunities);
+        if (workModelParam != null) {
+          fallback = fallback.where((j) => j.workModel.toLowerCase() == workModelParam!.toLowerCase()).toList();
+        }
+        if (_searchController.text.trim().isNotEmpty) {
+          final query = _searchController.text.trim().toLowerCase();
+          fallback = fallback.where((j) =>
+            j.roleTitle.toLowerCase().contains(query) ||
+            j.companyName.toLowerCase().contains(query) ||
+            j.address.toLowerCase().contains(query)
+          ).toList();
+        }
+        if (_selectedFilter == 'Libras') {
+          fallback = fallback.where((j) =>
+            j.accessibilityBadges.any((b) => b.toLowerCase().contains('libras')) ||
+            j.fullDescription.toLowerCase().contains('libras')
+          ).toList();
+        } else if (_selectedFilter == 'Cadeirante') {
+          fallback = fallback.where((j) =>
+            j.accessibilityBadges.any((b) =>
+              b.toLowerCase().contains('cadeirante') ||
+              b.toLowerCase().contains('rampa') ||
+              b.toLowerCase().contains('elevador') ||
+              b.toLowerCase().contains('piso')
+            ) ||
+            j.fullDescription.toLowerCase().contains('cadeirante')
+          ).toList();
+        }
         setState(() {
-          _jobs = [];
+          _jobs = fallback;
           _isLoading = false;
         });
+        _calculateAllDistances(fallback);
       }
     }
   }
@@ -109,6 +165,31 @@ class _ExplorePageState extends State<ExplorePage>
       setState(() {
         _resolvedCoordinates[job.id] = jobCoords;
         _calculatedDistancesKm[job.id] = distanceKm;
+      });
+    }
+
+    if (mounted) {
+      setState(() {
+        if (_selectedFilter == 'Mais próximas') {
+          _jobs.sort((a, b) {
+            final distA = _calculatedDistancesKm[a.id] ?? 999999.0;
+            final distB = _calculatedDistancesKm[b.id] ?? 999999.0;
+            return distA.compareTo(distB);
+          });
+        } else if (_selectedFilter == 'Até 5 km') {
+          _jobs = _jobs.where((j) {
+            final d = _calculatedDistancesKm[j.id];
+            return d == null || d <= 5.0;
+          }).toList();
+        }
+
+        if (_selectedDistanceRadius == 'Até 3 km') {
+          _jobs = _jobs.where((j) => (_calculatedDistancesKm[j.id] ?? 0) <= 3.0).toList();
+        } else if (_selectedDistanceRadius == 'Até 5 km') {
+          _jobs = _jobs.where((j) => (_calculatedDistancesKm[j.id] ?? 0) <= 5.0).toList();
+        } else if (_selectedDistanceRadius == 'Até 10 km') {
+          _jobs = _jobs.where((j) => (_calculatedDistancesKm[j.id] ?? 0) <= 10.0).toList();
+        }
       });
     }
   }
@@ -432,38 +513,46 @@ class _ExplorePageState extends State<ExplorePage>
                           ),
                         ],
                       )
-                    : ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(
-                          parent: BouncingScrollPhysics(),
-                        ),
-                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 40),
-                        itemCount: _jobs.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                      final job = _jobs[index];
-                      final distanceKm = _calculatedDistancesKm[job.id];
-                      final distanceText = distanceKm != null
-                          ? service.formatDistance(distanceKm)
-                          : 'Calculando...';
-
-                      return JobListTile(
-                        job: job,
-                        calculatedDistanceText: distanceText,
-                        onTap: () {
-                          Navigator.of(context).push(
-                            JobDetailsPage.route(
-                              job: job,
-                              initialUserLocation: _userLocation,
-                              initialWorkplaceLocation:
-                                  _resolvedCoordinates[job.id],
-                              initialDistanceText:
-                                  distanceKm != null ? distanceText : null,
+                    : ValueListenableBuilder<Set<String>>(
+                        valueListenable: JobApplicationManager.appliedJobIdsNotifier,
+                        builder: (context, appliedSet, _) {
+                          return ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: BouncingScrollPhysics(),
                             ),
+                            padding: const EdgeInsets.fromLTRB(14, 8, 14, 40),
+                            itemCount: _jobs.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final job = _jobs[index];
+                              final distanceKm = _calculatedDistancesKm[job.id];
+                              final distanceText = distanceKm != null
+                                  ? service.formatDistance(distanceKm)
+                                  : 'Calculando...';
+                              final isApplied = JobApplicationManager.isApplied(job.id);
+
+                              return JobListTile(
+                                job: job,
+                                calculatedDistanceText: distanceText,
+                                isApplied: isApplied,
+                                onTap: () async {
+                                  await Navigator.of(context).push(
+                                    JobDetailsPage.route(
+                                      job: job,
+                                      initialUserLocation: _userLocation,
+                                      initialWorkplaceLocation:
+                                          _resolvedCoordinates[job.id],
+                                      initialDistanceText:
+                                          distanceKm != null ? distanceText : null,
+                                    ),
+                                  );
+                                  if (mounted) setState(() {});
+                                },
+                              );
+                            },
                           );
                         },
-                      );
-                    },
-                  ),
+                      ),
           ),
         ),
       ],

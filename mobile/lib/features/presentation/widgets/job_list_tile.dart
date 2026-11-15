@@ -6,12 +6,14 @@ class JobListTile extends StatelessWidget {
   final JobOpportunityModel job;
   final String? calculatedDistanceText;
   final VoidCallback? onTap;
+  final bool isApplied;
 
   const JobListTile({
     super.key,
     required this.job,
     this.calculatedDistanceText,
     this.onTap,
+    this.isApplied = false,
   });
 
   @override
@@ -23,11 +25,16 @@ class JobListTile extends StatelessWidget {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.12),
+          color: isApplied
+              ? const Color(0xFF66BB6A)
+              : AppColors.primary.withValues(alpha: 0.12),
+          width: isApplied ? 1.4 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.black.withValues(alpha: 0.03),
+            color: isApplied
+                ? const Color(0xFF2E7D32).withValues(alpha: 0.08)
+                : AppColors.black.withValues(alpha: 0.03),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -68,6 +75,41 @@ class JobListTile extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (isApplied) ...[
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE8F5E9),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: const Color(0xFF81C784),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 11,
+                                    color: Color(0xFF2E7D32),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Candidatura enviada',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF1B5E20),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           Text(
                             job.roleTitle,
                             style: const TextStyle(

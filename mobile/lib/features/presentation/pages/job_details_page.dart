@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:inclusilink_mobile/core/api/job_application_api_service.dart';
+import 'package:inclusilink_mobile/core/services/job_application_manager.dart';
 import 'package:inclusilink_mobile/core/services/location_distance_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_app_bar.dart';
@@ -86,6 +87,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
         widget.initialWorkplaceLocation ?? LocationDistanceService.defaultUserLocation;
     _distanceText = widget.initialDistanceText ?? 'Calculando...';
     _routePoints = [_userLocation, _workplaceLocation];
+    _hasApplied = JobApplicationManager.isApplied(widget.job.id);
     _initLocationAndRoute();
   }
 
@@ -309,6 +311,42 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                             ),
                           ],
                         ),
+                        if (_hasApplied) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE8F5E9),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: const Color(0xFF81C784),
+                              ),
+                            ),
+                            child: const Row(
+                              children: [
+                                Icon(
+                                  Icons.check_circle_rounded,
+                                  color: Color(0xFF2E7D32),
+                                  size: 20,
+                                ),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Você já se candidatou a esta oportunidade! Acompanhe as atualizações no seu perfil.',
+                                    style: TextStyle(
+                                      color: Color(0xFF1B5E20),
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -741,6 +779,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
 
                           try {
                             await JobApplicationApiService.applyToJob(intJobId);
+                            await JobApplicationManager.markAsApplied(job.id);
                             if (!mounted) return;
                             setState(() {
                               _hasApplied = true;
@@ -750,21 +789,28 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                                 content: Text(
                                   'Candidatura enviada para ${job.companyName}!',
                                 ),
-                                backgroundColor: AppColors.primary,
+                                backgroundColor: const Color(0xFF2E7D32),
                               ),
                             );
                           } catch (err) {
                             if (!mounted) return;
                             final errStr = err.toString().toLowerCase();
+                            final isAlready = errStr.contains('já se candidatou') || errStr.contains('409');
+                            if (isAlready) {
+                              await JobApplicationManager.markAsApplied(job.id);
+                              setState(() {
+                                _hasApplied = true;
+                              });
+                            }
                             final msg = errStr.contains('401')
                                 ? 'Faça login na sua conta para se candidatar.'
-                                : errStr.contains('já se candidatou') || errStr.contains('409')
+                                : isAlready
                                     ? 'Você já se candidatou para esta vaga!'
                                     : 'Não foi possível enviar sua candidatura. Tente novamente.';
                             messenger.showSnackBar(
                               SnackBar(
                                 content: Text(msg),
-                                backgroundColor: Colors.red,
+                                backgroundColor: isAlready ? const Color(0xFF2E7D32) : Colors.red,
                               ),
                             );
                           } finally {
@@ -775,11 +821,18 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                         },
                   style: ElevatedButton.styleFrom(
                     backgroundColor:
-                        _hasApplied ? AppColors.secondary : AppColors.primary,
+                        _hasApplied ? const Color(0xFF2E7D32) : AppColors.primary,
+                    disabledBackgroundColor:
+                        _hasApplied ? const Color(0xFFE8F5E9) : null,
+                    disabledForegroundColor:
+                        _hasApplied ? const Color(0xFF1B5E20) : null,
                     foregroundColor: AppColors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6),
+                      side: _hasApplied
+                          ? const BorderSide(color: Color(0xFF81C784), width: 1.2)
+                          : BorderSide.none,
                     ),
                   ),
                   icon: _isApplying
@@ -800,7 +853,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                     _isApplying
                         ? 'Enviando...'
                         : (_hasApplied
-                            ? 'Candidatura Enviada!'
+                            ? 'Candidatura Enviada ✓'
                             : 'Candidatar-se à Vaga'),
                     style: const TextStyle(
                       fontSize: 16,
