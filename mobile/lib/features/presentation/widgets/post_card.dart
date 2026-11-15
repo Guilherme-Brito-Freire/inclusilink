@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:inclusilink_mobile/core/api/feed_api_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/animated_like_button.dart';
@@ -354,10 +355,26 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ),
                 const Spacer(),
-                const Icon(
-                  Icons.share_outlined,
-                  size: 21,
-                  color: AppColors.grey,
+                IconButton(
+                  icon: const Icon(
+                    Icons.share_outlined,
+                    size: 21,
+                    color: AppColors.grey,
+                  ),
+                  tooltip: 'Compartilhar',
+                  onPressed: () {
+                    Clipboard.setData(
+                      ClipboardData(
+                        text: 'https://inclusilink.com.br/comunidade/${widget.post.id}',
+                      ),
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Link copiado para a área de transferência!'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

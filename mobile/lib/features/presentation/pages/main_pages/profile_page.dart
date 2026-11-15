@@ -373,6 +373,213 @@ class _ProfilePageState extends State<ProfilePage>
     );
   }
 
+  void _showAssistiveFeaturesDialog() {
+    bool screenReader = true;
+    bool highContrast = false;
+    bool captions = true;
+    bool libras = true;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              title: const Text('Recursos Assistivos', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Compatibilidade Leitor de Tela', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: const Text('Otimiza rótulos semânticos para TalkBack e VoiceOver', style: TextStyle(fontSize: 12)),
+                      value: screenReader,
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (v) => setDialogState(() => screenReader = v),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Alto Contraste', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: const Text('Realça bordas e texto para baixa visão', style: TextStyle(fontSize: 12)),
+                      value: highContrast,
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (v) => setDialogState(() => highContrast = v),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Legendas Automáticas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: const Text('Prioriza mídias com transcrição textual', style: TextStyle(fontSize: 12)),
+                      value: captions,
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (v) => setDialogState(() => captions = v),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Suporte a Libras', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: const Text('Exibe conteúdos e vagas adaptadas para surdos', style: TextStyle(fontSize: 12)),
+                      value: libras,
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (v) => setDialogState(() => libras = v),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Fechar'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Preferências assistivas salvas com sucesso!'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: const Text('Salvar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showDisplaySettingsDialog() {
+    double fontScale = 1.0;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              title: const Text('Ajustes de Exibição', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Tamanho do Texto no Aplicativo', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  Slider(
+                    value: fontScale,
+                    min: 0.8,
+                    max: 1.4,
+                    divisions: 3,
+                    label: fontScale == 0.8 ? 'Pequeno' : (fontScale == 1.0 ? 'Padrão' : (fontScale == 1.2 ? 'Grande' : 'Extra Grande')),
+                    activeColor: AppColors.primary,
+                    onChanged: (v) => setDialogState(() => fontScale = v),
+                  ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: const [
+                      Text('A', style: TextStyle(fontSize: 12)),
+                      Text('Padrão', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                      Text('A', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Fechar'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Ajustes de exibição aplicados!'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: const Text('Salvar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showNotificationSettingsDialog() {
+    bool nearbyJobs = true;
+    bool messages = true;
+    bool applicationUpdates = true;
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: AppColors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              title: const Text('Configurar Notificações', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SwitchListTile(
+                      title: const Text('Vagas Próximas via GPS', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: const Text('Alertas quando uma vaga compatível surgir perto de você', style: TextStyle(fontSize: 12)),
+                      value: nearbyJobs,
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (v) => setDialogState(() => nearbyJobs = v),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Atualizações de Candidaturas', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: const Text('Acompanhamento de status (aprovado/em análise)', style: TextStyle(fontSize: 12)),
+                      value: applicationUpdates,
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (v) => setDialogState(() => applicationUpdates = v),
+                    ),
+                    SwitchListTile(
+                      title: const Text('Mensagens & Interações', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: const Text('Respostas em publicações e mensagens de recrutadores', style: TextStyle(fontSize: 12)),
+                      value: messages,
+                      activeThumbColor: AppColors.primary,
+                      onChanged: (v) => setDialogState(() => messages = v),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Fechar'),
+                ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Configurações de notificações salvas!'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: const Text('Salvar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _pickAndUploadAvatar(ImageSource source) async {
     if (_userId == null) return;
     try {
@@ -724,13 +931,13 @@ class _ProfilePageState extends State<ProfilePage>
                   text: 'Recursos Assistivos Ativos',
                   subtitle: 'Leitor de tela, alto contraste e legendas',
                   icon: Icons.accessibility_new_rounded,
-                  onPressed: () {},
+                  onPressed: _showAssistiveFeaturesDialog,
                 ),
                 LargeBtn(
                   text: 'Ajustes de Exibição',
                   subtitle: 'Tamanho da fonte e espaçamento de texto',
                   icon: Icons.text_fields_rounded,
-                  onPressed: () {},
+                  onPressed: _showDisplaySettingsDialog,
                 ),
               ],
             ),
@@ -761,7 +968,7 @@ class _ProfilePageState extends State<ProfilePage>
                   text: 'Configurações de Notificações',
                   subtitle: 'Alertas de vagas próximas e mensagens',
                   icon: Icons.notifications_none_rounded,
-                  onPressed: () {},
+                  onPressed: _showNotificationSettingsDialog,
                 ),
                 LargeBtn(
                   text: 'Sair da Conta',

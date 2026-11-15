@@ -3,7 +3,6 @@ import 'package:inclusilink_mobile/core/api/feed_api_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
 import 'package:inclusilink_mobile/core/widgets/skeletons/shimmer_skeletons.dart';
-import 'package:inclusilink_mobile/features/data/mocks/feed_posts_mock.dart';
 import 'package:inclusilink_mobile/features/data/models/feed_post_model.dart';
 import 'package:inclusilink_mobile/features/presentation/widgets/create_post_bottom_sheet.dart';
 import 'package:inclusilink_mobile/features/presentation/widgets/post_card.dart';
@@ -43,14 +42,14 @@ class _InitialPageState extends State<InitialPage>
         });
       } else {
         setState(() {
-          _posts = List<FeedPostModel>.from(kMockFeedPosts);
+          _posts = [];
           _isLoading = false;
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
-          _posts = List<FeedPostModel>.from(kMockFeedPosts);
+          _posts = [];
           _isLoading = false;
         });
       }
@@ -89,6 +88,45 @@ class _InitialPageState extends State<InitialPage>
           PostCardSkeleton(),
           PostCardSkeleton(),
           PostCardSkeleton(),
+        ],
+      );
+    } else if (_posts.isEmpty) {
+      content = ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 80, 20, 90),
+        children: [
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.dynamic_feed_outlined,
+                  size: 64,
+                  color: AppColors.grey.withValues(alpha: 0.5),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Nenhuma publicação por aqui ainda',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.black87,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Seja a primeira pessoa a compartilhar algo com a comunidade!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppColors.grey,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       );
     } else {

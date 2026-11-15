@@ -72,7 +72,28 @@ export const JobFormPage = ({ go: goProp }: { go?: (p: Page) => void }) => {
     e.preventDefault();
     setErrorReport(null);
 
-    const resolvedCompanyId = user?.companyId || 1;
+    if (!user) {
+      setErrorReport({
+        hasErrors: true,
+        message: "É necessário fazer login para publicar uma oportunidade.",
+        fieldErrors: { auth: "Usuário não autenticado." },
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    if (!user.companyId) {
+      setErrorReport({
+        hasErrors: true,
+        message:
+          "Sua conta precisa estar vinculada a uma Empresa cadastrada para criar vagas. Por favor, vincule ou cadastre sua organização na aba 'Empresas'.",
+        fieldErrors: { companyId: "Empresa não vinculada à conta do usuário." },
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const resolvedCompanyId = user.companyId;
 
     // Validação estrita via JobDataClass
     const validation = ValidationErrorHandler.executeSafe(() => {

@@ -36,8 +36,8 @@ export const JobDetailsPage = () => {
   const { jobList, userLocation, appliedJobIds, applyToJob } = useAppState();
   const { isApplied, applyToJob: applyToJobApi } = useJobApplications();
 
-  const [job, setJob] = useState<JobItem>(() => {
-    return jobList.find((j) => j.id === id) ?? jobList[0];
+  const [job, setJob] = useState<JobItem | null>(() => {
+    return jobList.find((j) => j.id === id) ?? null;
   });
   const [loadingJob, setLoadingJob] = useState<boolean>(true);
   const [isApplying, setIsApplying] = useState<boolean>(false);
@@ -81,7 +81,7 @@ export const JobDetailsPage = () => {
           // Fallback para mock local se offline
           if (active) {
             const found = jobList.find((j) => j.id === id);
-            if (found) setJob(found);
+            setJob(found ?? null);
           }
         })
         .finally(() => {
@@ -89,7 +89,7 @@ export const JobDetailsPage = () => {
         });
     } else {
       const found = jobList.find((j) => j.id === id);
-      if (found) setJob(found);
+      setJob(found ?? null);
       setLoadingJob(false);
     }
 
@@ -99,6 +99,7 @@ export const JobDetailsPage = () => {
   }, [id, jobList]);
 
   const hasApplied = useMemo(() => {
+    if (!job) return false;
     const jId = String(job.id);
     const numId = String(parseInt(jId.replace(/\D/g, ""), 10));
     return (
@@ -107,15 +108,17 @@ export const JobDetailsPage = () => {
       appliedJobIds.includes(jId) ||
       appliedJobIds.includes(numId)
     );
-  }, [job.id, isApplied, appliedJobIds]);
+  }, [job, isApplied, appliedJobIds]);
 
-  const [routePoints, setRoutePoints] = useState<LatLng[]>([userLocation, job.coordinates]);
+  const jobCoordinates = job?.coordinates ?? DEFAULT_USER_LOCATION;
+  const [routePoints, setRoutePoints] = useState<LatLng[]>([userLocation, jobCoordinates]);
   const [distanceText, setDistanceText] = useState<string>(() =>
-    formatDistance(calculateDistanceKm(userLocation, job.coordinates)),
+    formatDistance(calculateDistanceKm(userLocation, jobCoordinates)),
   );
   const [loadingRoute, setLoadingRoute] = useState(true);
 
   useEffect(() => {
+    if (!job) return;
     let active = true;
     fetchOsrmRoute(userLocation, job.coordinates).then((res) => {
       if (!active) return;
@@ -130,9 +133,10 @@ export const JobDetailsPage = () => {
     return () => {
       active = false;
     };
-  }, [userLocation, job.coordinates]);
+  }, [userLocation, job]);
 
   const openExternalGps = () => {
+    if (!job) return;
     const origin = `${userLocation.lat},${userLocation.lng}`;
     const destination = encodeURIComponent(job.address);
     const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}&travelmode=driving`;
@@ -140,7 +144,7 @@ export const JobDetailsPage = () => {
   };
 
   const handleApply = async () => {
-    if (hasApplied || isApplying) return;
+    if (!job || hasApplied || isApplying) return;
     setIsApplying(true);
     try {
       await applyToJobApi(String(job.id));
@@ -156,6 +160,29 @@ export const JobDetailsPage = () => {
         <MainHeader go={go} />
         <main className="flex-1 flex items-center justify-center p-12">
           <InclusiSpinner size="lg" label="Carregando detalhes da oportunidade..." showText />
+        </main>
+        <SimpleFooter />
+      </div>
+    );
+  }
+
+  if (!job) {
+    return (
+      <div className="min-h-screen flex flex-col bg-surface">
+        <MainHeader go={go} />
+        <main className="flex-1 max-w-xl mx-auto flex flex-col items-center justify-center p-12 text-center">
+          <BriefcaseIcon className="w-16 h-16 text-muted mb-4 opacity-50" />
+          <h2 className="text-2xl font-bold text-brand-navy">Oportunidade não encontrada</h2>
+          <p className="text-sm text-muted mt-2">
+            A vaga solicitada não existe ou foi encerrada pela empresa responsável.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate("/explorar")}
+            className="mt-6 px-6 py-2.5 rounded-xl bg-brand-blue text-white font-bold text-sm shadow hover:bg-brand-blue/90 cursor-pointer"
+          >
+            Explorar Vagas Disponíveis
+          </button>
         </main>
         <SimpleFooter />
       </div>

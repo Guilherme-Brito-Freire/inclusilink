@@ -67,7 +67,7 @@ class _ExplorePageState extends State<ExplorePage>
             .map((item) => JobOpportunityModel.fromJson(item as Map<String, dynamic>))
             .toList();
       } else {
-        loaded = List<JobOpportunityModel>.from(kMockJobOpportunities);
+        loaded = [];
       }
 
       setState(() {
@@ -79,10 +79,9 @@ class _ExplorePageState extends State<ExplorePage>
     } catch (_) {
       if (mounted) {
         setState(() {
-          _jobs = List<JobOpportunityModel>.from(kMockJobOpportunities);
+          _jobs = [];
           _isLoading = false;
         });
-        _calculateAllDistances(_jobs);
       }
     }
   }
@@ -394,14 +393,53 @@ class _ExplorePageState extends State<ExplorePage>
                       JobCardSkeleton(),
                     ],
                   )
-                : ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: BouncingScrollPhysics(),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 40),
-                    itemCount: _jobs.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
+                : _jobs.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(20, 60, 20, 40),
+                        children: [
+                          Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.work_off_outlined,
+                                  size: 64,
+                                  color: AppColors.grey.withValues(alpha: 0.5),
+                                ),
+                                const SizedBox(height: 16),
+                                const Text(
+                                  'Nenhuma vaga encontrada',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'Tente alterar os termos da busca ou ajustar os filtros aplicados.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.grey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(14, 8, 14, 40),
+                        itemCount: _jobs.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
                       final job = _jobs[index];
                       final distanceKm = _calculatedDistancesKm[job.id];
                       final distanceText = distanceKm != null

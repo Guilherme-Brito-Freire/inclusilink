@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:inclusilink_mobile/core/api/user_api_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_app_bar.dart';
@@ -183,10 +184,12 @@ class _UserProfilePageState extends State<UserProfilePage> {
                           icon: Icons.share_outlined,
                           isOutlined: true,
                           onPressed: () {
+                            final link = 'https://inclusilink.com.br/perfil/${widget.userId}';
+                            Clipboard.setData(ClipboardData(text: link));
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Link público: https://inclusilink.com.br/perfil/${widget.userId}'),
-                                duration: const Duration(seconds: 2),
+                              const SnackBar(
+                                content: Text('Link do perfil copiado para a área de transferência!'),
+                                duration: Duration(seconds: 2),
                               ),
                             );
                           },

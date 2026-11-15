@@ -4,7 +4,6 @@ import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_button.dart';
 import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
 import 'package:inclusilink_mobile/core/widgets/skeletons/shimmer_skeletons.dart';
-import 'package:inclusilink_mobile/features/data/mocks/notifications_mock.dart';
 import 'package:inclusilink_mobile/features/data/models/notification_item_model.dart';
 
 class NotificationsPage extends StatefulWidget {
@@ -44,45 +43,17 @@ class _NotificationsPageState extends State<NotificationsPage>
         });
       } else {
         setState(() {
-          _notifications = List<NotificationItemModel>.from(kMockNotifications);
+          _notifications = [];
           _isLoading = false;
         });
       }
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _notifications = List<NotificationItemModel>.from(kMockNotifications);
-          _isLoading = false;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _notifications = [];
+        _isLoading = false;
+      });
     }
-  }
-
-  void _simulateNewNotification() {
-    final newItem = NotificationItemModel(
-      id: 'notif_${DateTime.now().millisecondsSinceEpoch}',
-      title: 'Banco Horizonte avançou seu currículo!',
-      message:
-          'Você passou para a etapa de conversa com o gestor na vaga de Desenvolvedor(a) Front-End Júnior.',
-      timeAgo: 'agora',
-      category: 'Processo Seletivo',
-      icon: Icons.celebration_rounded,
-      isUnread: true,
-    );
-
-    setState(() {
-      _notifications.insert(0, newItem);
-    });
-
-    NotificationApiService.unreadCountNotifier.value += 1;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Nova notificação simulada recebida!'),
-        backgroundColor: AppColors.primary,
-        duration: Duration(seconds: 2),
-      ),
-    );
   }
 
   Future<void> _markAllAsRead() async {
@@ -164,25 +135,16 @@ class _NotificationsPageState extends State<NotificationsPage>
                 ],
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: CustomButton(
-                      text: 'Simular Notificação',
-                      icon: Icons.notifications_active_outlined,
-                      onPressed: _simulateNewNotification,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: CustomButton(
-                      text: 'Ler todas',
-                      icon: Icons.done_all_rounded,
-                      isOutlined: true,
-                      onPressed: _markAllAsRead,
-                    ),
-                  ),
-                ],
+              SizedBox(
+                width: double.infinity,
+                child: CustomButton(
+                  text: 'Marcar todas como lidas',
+                  icon: Icons.done_all_rounded,
+                  isOutlined: true,
+                  onPressed: _notifications.isEmpty ? null : () {
+                    _markAllAsRead();
+                  },
+                ),
               ),
             ],
           ),
@@ -213,7 +175,29 @@ class _NotificationsPageState extends State<NotificationsPage>
                       NotificationSkeleton(),
                     ],
                   )
-                : ListView.separated(
+                : _notifications.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(20, 60, 20, 40),
+                        children: const [
+                          Icon(Icons.notifications_off_outlined, size: 54, color: AppColors.grey),
+                          SizedBox(height: 14),
+                          Text(
+                            'Nenhuma notificação por enquanto',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.black),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Você será notificado sobre atualizações de processos seletivos e mensagens da comunidade.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13, color: AppColors.grey),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: BouncingScrollPhysics(),
                     ),

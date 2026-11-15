@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:inclusilink_mobile/core/api/feed_api_service.dart';
+import 'package:inclusilink_mobile/core/domain/models/comment_data_class.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/animated_like_button.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_app_bar.dart';
@@ -64,21 +66,42 @@ class _PostDetailsPageState extends State<PostDetailsPage> {
     super.dispose();
   }
 
-  void _submitComment() {
+  void _submitComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
-    final newComment = PostCommentModel(
-      authorName: 'Você',
-      authorRole: 'Membro InclusiLink',
-      timeAgo: 'agora',
-      text: text,
-    );
+    try {
+      final commentData = CommentDataClass(
+        authorName: 'Você',
+        text: text,
+      );
 
-    widget.onCommentAdded(newComment);
-    setState(() {
-      _commentController.clear();
-    });
+      final newComment = PostCommentModel(
+        authorName: commentData.authorName,
+        authorRole: 'Membro InclusiLink',
+        timeAgo: 'agora',
+        text: commentData.text,
+      );
+
+      widget.onCommentAdded(newComment);
+      setState(() {
+        _commentController.clear();
+      });
+
+      final intId = int.tryParse(widget.post.id);
+      if (intId != null && intId > 0) {
+        await FeedApiService.addComment(intId, commentData);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Erro ao salvar comentário. Tente novamente.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildBannerContent({double height = 240}) {

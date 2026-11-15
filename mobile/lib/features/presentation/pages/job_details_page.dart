@@ -75,6 +75,7 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
   bool _isLoadingGps = true;
   String _gpsStatusText = 'Calculando distância e rota a partir do seu GPS...';
   bool _hasApplied = false;
+  bool _isApplying = false;
 
   @override
   void initState() {
@@ -721,28 +722,56 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
               child: SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: _hasApplied
+                  onPressed: (_hasApplied || _isApplying)
                       ? null
                       : () async {
                           final messenger = ScaffoldMessenger.of(context);
                           final intJobId = int.tryParse(job.id);
-                          if (intJobId != null && intJobId > 0) {
-                            try {
-                              await JobApplicationApiService.applyToJob(intJobId);
-                            } catch (_) {}
-                          }
-                          if (!mounted) return;
-                          setState(() {
-                            _hasApplied = true;
-                          });
-                          messenger.showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                'Candidatura enviada para ${job.companyName}!',
+                          if (intJobId == null || intJobId <= 0) {
+                            messenger.showSnackBar(
+                              const SnackBar(
+                                content: Text('Vaga inválida para candidatura.'),
+                                backgroundColor: Colors.red,
                               ),
-                              backgroundColor: AppColors.primary,
-                            ),
-                          );
+                            );
+                            return;
+                          }
+
+                          setState(() => _isApplying = true);
+
+                          try {
+                            await JobApplicationApiService.applyToJob(intJobId);
+                            if (!mounted) return;
+                            setState(() {
+                              _hasApplied = true;
+                            });
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Candidatura enviada para ${job.companyName}!',
+                                ),
+                                backgroundColor: AppColors.primary,
+                              ),
+                            );
+                          } catch (err) {
+                            if (!mounted) return;
+                            final errStr = err.toString().toLowerCase();
+                            final msg = errStr.contains('401')
+                                ? 'Faça login na sua conta para se candidatar.'
+                                : errStr.contains('já se candidatou') || errStr.contains('409')
+                                    ? 'Você já se candidatou para esta vaga!'
+                                    : 'Não foi possível enviar sua candidatura. Tente novamente.';
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(msg),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          } finally {
+                            if (mounted) {
+                              setState(() => _isApplying = false);
+                            }
+                          }
                         },
                   style: ElevatedButton.styleFrom(
                     backgroundColor:
@@ -753,15 +782,26 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
-                  icon: Icon(
-                    _hasApplied
-                        ? Icons.check_circle_rounded
-                        : Icons.send_rounded,
-                  ),
+                  icon: _isApplying
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Icon(
+                          _hasApplied
+                              ? Icons.check_circle_rounded
+                              : Icons.send_rounded,
+                        ),
                   label: Text(
-                    _hasApplied
-                        ? 'Candidatura Enviada!'
-                        : 'Candidatar-se à Vaga',
+                    _isApplying
+                        ? 'Enviando...'
+                        : (_hasApplied
+                            ? 'Candidatura Enviada!'
+                            : 'Candidatar-se à Vaga'),
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

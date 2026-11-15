@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/api/auth_service.dart';
-import '../../../../core/domain/models/user_data_class.dart';
-import '../../../../core/domain/validation/validation_error_handler.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/custom_button.dart';
 import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/inclusi_spinner.dart';
 import '../home_page.dart';
+import 'signup_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -34,24 +33,15 @@ class _LoginPageState extends State<LoginPage> {
       _fieldErrorMessage = null;
     });
 
-    final email = _emailController.text;
+    final email = _emailController.text.trim();
     final password = _passwordController.text;
 
-    // Validação estrita via Dataclass com getters e setters
-    try {
-      final user = UserDataClass(
-        username: 'mobile_user',
-        email: email,
-        password: password,
-      );
-      // Força verificação dos setters
-      user.email = email;
-      user.password = password;
-    } catch (err) {
-      setState(() {
-        _fieldErrorMessage = ValidationErrorHandler.getErrorMessage(err);
-      });
-      ValidationErrorHandler.showSnackBar(context, err);
+    if (email.isEmpty) {
+      setState(() => _fieldErrorMessage = 'Por favor, informe seu e-mail cadastrado.');
+      return;
+    }
+    if (password.isEmpty) {
+      setState(() => _fieldErrorMessage = 'Por favor, informe sua senha.');
       return;
     }
 
@@ -202,10 +192,37 @@ class _LoginPageState extends State<LoginPage> {
                   child: const Text(
                     'Explorar vagas sem login',
                     style: TextStyle(
-                      color: AppColors.primary,
+                      color: AppColors.grey,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+
+                // Cadastre-se
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Não tem uma conta?',
+                      style: TextStyle(color: AppColors.grey, fontSize: 14),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const SignUpPage()),
+                        );
+                      },
+                      child: const Text(
+                        'Cadastre-se',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
