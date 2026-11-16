@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:inclusilink_mobile/core/api/user_api_service.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_app_bar.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_button.dart';
 import 'package:inclusilink_mobile/core/widgets/inclusi_spinner.dart';
 import 'package:inclusilink_mobile/core/widgets/profile_picture.dart';
+import 'package:inclusilink_mobile/features/presentation/pages/chat_conversation_page.dart';
 
 class UserProfilePage extends StatefulWidget {
   final int userId;
@@ -20,6 +22,8 @@ class UserProfilePage extends StatefulWidget {
 }
 
 class _UserProfilePageState extends State<UserProfilePage> {
+  static const String _connectionsPrefKey = 'inclusilink_user_connections';
+
   Map<String, dynamic>? _user;
   bool _isLoading = true;
   String? _error;
@@ -28,7 +32,61 @@ class _UserProfilePageState extends State<UserProfilePage> {
   @override
   void initState() {
     super.initState();
+    _loadConnectionStatus();
     _loadUser();
+  }
+
+  Future<void> _loadConnectionStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = prefs.getStringList(_connectionsPrefKey) ?? [];
+      if (mounted) {
+        setState(() {
+          _isConnected = list.contains(widget.userId.toString());
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _toggleConnection(String username) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final list = (prefs.getStringList(_connectionsPrefKey) ?? []).toList();
+      final idStr = widget.userId.toString();
+      final nextState = !_isConnected;
+
+      if (nextState) {
+        if (!list.contains(idStr)) {
+          list.add(idStr);
+        }
+      } else {
+        list.remove(idStr);
+      }
+
+      await prefs.setStringList(_connectionsPrefKey, list);
+
+      if (!mounted) return;
+      setState(() {
+        _isConnected = nextState;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            nextState
+                ? 'Conexão estabelecida com $username! ✓'
+                : 'Conexão desfeita com sucesso.',
+          ),
+          duration: const Duration(seconds: 2),
+          backgroundColor: nextState ? const Color(0xFF10B981) : AppColors.primary,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isConnected = !_isConnected;
+      });
+    }
   }
 
   Future<void> _loadUser() async {
@@ -162,38 +220,53 @@ class _UserProfilePageState extends State<UserProfilePage> {
                   Row(
                     children: [
                       Expanded(
+                        flex: 5,
                         child: CustomButton(
                           text: _isConnected ? 'Conectado ✓' : 'Conectar-se',
+                          isOutlined: _isConnected,
+                          onPressed: () => _toggleConnection(username),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 5,
+                        child: CustomButton(
+                          text: 'Mensagem',
+                          icon: Icons.chat_bubble_outline_rounded,
                           onPressed: () {
-                            setState(() {
-                              _isConnected = !_isConnected;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(_isConnected ? 'Conexão enviada para $username!' : 'Conexão desfeita.'),
-                                duration: const Duration(seconds: 2),
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ChatConversationPage(
+                                  targetUserId: widget.userId,
+                                  targetUserName: username,
+                                  initialTopic: 'Olá, gostaria de conversar sobre oportunidades e conexões no InclusiLink!',
+                                ),
                               ),
                             );
                           },
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: CustomButton(
-                          text: 'Compartilhar',
-                          icon: Icons.share_outlined,
-                          isOutlined: true,
-                          onPressed: () {
-                            final link = 'https://inclusilink.com.br/perfil/${widget.userId}';
-                            Clipboard.setData(ClipboardData(text: link));
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Link do perfil copiado para a área de transferência!'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          },
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Compartilhar Perfil',
+                        style: IconButton.styleFrom(
+                          backgroundColor: AppColors.background,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            side: BorderSide(color: AppColors.primary.withValues(alpha: 0.2)),
+                          ),
                         ),
+                        icon: const Icon(Icons.share_outlined, color: AppColors.primary, size: 20),
+                        onPressed: () {
+                          final link = 'https://inclusilink.com.br/perfil/${widget.userId}';
+                          Clipboard.setData(ClipboardData(text: link));
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Link do perfil copiado para a área de transferência!'),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),

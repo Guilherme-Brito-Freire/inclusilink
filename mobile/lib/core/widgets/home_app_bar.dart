@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
+import 'package:inclusilink_mobile/features/presentation/pages/chat_list_page.dart';
 
 class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   final int selectedIndex;
@@ -19,6 +20,24 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
         height: 44,
         fit: BoxFit.contain,
       ),
+      actions: [
+        IconButton(
+          icon: const Icon(
+            Icons.chat_bubble_outline_rounded,
+            color: AppColors.primary,
+            size: 24,
+          ),
+          tooltip: 'Conversas & Chat',
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const ChatListPage(),
+              ),
+            );
+          },
+        ),
+        const SizedBox(width: 8),
+      ],
       backgroundColor: AppColors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,

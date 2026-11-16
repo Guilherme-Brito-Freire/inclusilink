@@ -73,6 +73,39 @@ public class JwtTokenService {
         }
     }
 
+    public String generateWebSocketTicket(String email, Long chatId) {
+        try {
+            Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
+            Instant now = Instant.now();
+            Instant expiry = now.plusSeconds(60);
+
+            return JWT.create()
+                    .withIssuer(ISSUER)
+                    .withIssuedAt(now)
+                    .withExpiresAt(expiry)
+                    .withSubject(email)
+                    .withClaim("type", "ws_ticket")
+                    .withClaim("chatId", chatId != null ? chatId : -1L)
+                    .sign(algorithm);
+        } catch (JWTCreationException exception) {
+            throw new JWTCreationException("Erro ao gerar ticket WebSocket.", exception);
+        }
+    }
+
+    public String getEmailFromWebSocketTicket(String ticket) {
+        try {
+            Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
+            return JWT.require(algorithm)
+                    .withIssuer(ISSUER)
+                    .withClaim("type", "ws_ticket")
+                    .build()
+                    .verify(ticket)
+                    .getSubject();
+        } catch (JWTVerificationException exception) {
+            return null;
+        }
+    }
+
     private Instant creationDate() {
         return ZonedDateTime.now(ZoneId.of("America/Sao_Paulo")).toInstant();
     }

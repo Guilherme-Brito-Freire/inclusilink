@@ -10,6 +10,7 @@ import 'package:inclusilink_mobile/core/widgets/large_btn.dart';
 import 'package:inclusilink_mobile/core/widgets/profile_picture.dart';
 import 'package:inclusilink_mobile/core/widgets/stacked_large_btns.dart';
 import 'package:inclusilink_mobile/features/presentation/pages/community_members_page.dart';
+import 'package:inclusilink_mobile/features/presentation/pages/chat_list_page.dart';
 import 'package:inclusilink_mobile/features/presentation/pages/main_pages/login_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -896,6 +897,18 @@ class _ProfilePageState extends State<ProfilePage>
 
             StackedLargeBtns(
               children: [
+                LargeBtn(
+                  text: 'Minhas Mensagens & Conversas',
+                  subtitle: 'Acesse conversas com recrutadores e empresas em tempo real',
+                  icon: Icons.chat_bubble_outline_rounded,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ChatListPage(),
+                      ),
+                    );
+                  },
+                ),
                 LargeBtn(
                   text: 'Explorar Membros da Comunidade',
                   subtitle: 'Conheça outros candidatos, profissionais e recrutadores',

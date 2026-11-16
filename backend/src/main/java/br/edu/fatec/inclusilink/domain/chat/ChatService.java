@@ -8,8 +8,11 @@ import br.edu.fatec.inclusilink.exception.BadRequestException;
 import br.edu.fatec.inclusilink.exception.ForbiddenException;
 import br.edu.fatec.inclusilink.exception.NotFoundException;
 import br.edu.fatec.inclusilink.repository.ChatRepository;
+import br.edu.fatec.inclusilink.repository.JobRepository;
 import br.edu.fatec.inclusilink.repository.MessageRepository;
 import br.edu.fatec.inclusilink.repository.UserRepository;
+import br.edu.fatec.inclusilink.service.JwtTokenService;
+import br.edu.fatec.inclusilink.domain.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +27,93 @@ public class ChatService {
     private final ChatRepository chatRepository;
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
+    private final JobRepository jobRepository;
+    private final JwtTokenService jwtTokenService;
+
+    @Transactional
+    public ChatInstanceResponseDto initiateChatInstance(ChatInstanceRequestDto request, String authenticatedEmail) {
+        UserEntity currentUser = resolveUser(null, authenticatedEmail);
+        UserEntity targetUser = null;
+
+        if (request.getTargetUserId() != null && request.getTargetUserId() > 0) {
+            targetUser = userRepository.findById(request.getTargetUserId()).orElse(null);
+        }
+
+        // Se não foi fornecido targetUserId diretamente, busca o recrutador responsável pela vaga
+        if (targetUser == null && request.getJobId() != null) {
+            var jobOpt = jobRepository.findById(request.getJobId());
+            if (jobOpt.isPresent() && jobOpt.get().getCompany() != null) {
+                var companyUsers = userRepository.findByCompanyId(jobOpt.get().getCompany().getId());
+                if (!companyUsers.isEmpty()) {
+                    targetUser = companyUsers.get(0);
+                }
+            }
+        }
+
+        if (targetUser == null) {
+            throw new NotFoundException("Usuário destinatário ou empresa da vaga não encontrados");
+        }
+
+        final UserEntity recipient = targetUser;
+
+        if (currentUser.getId().equals(recipient.getId())) {
+            throw new BadRequestException("Não é possível iniciar uma conversa consigo mesmo");
+        }
+
+        ChatEntity chat = chatRepository.findChatBetweenUsers(currentUser.getId(), recipient.getId())
+                .orElseGet(() -> {
+                    ChatEntity newChat = ChatEntity.builder()
+                            .user1(currentUser)
+                            .user2(recipient)
+                            .status("ACTIVE")
+                            .createdAt(LocalDateTime.now())
+                            .build();
+                    return chatRepository.save(newChat);
+                });
+
+        String sessionTicket = jwtTokenService.generateWebSocketTicket(currentUser.getEmail(), chat.getId());
+        List<MessageResponseDto> recentMessages = findMessagesByChatId(chat.getId());
+
+        ChatInstanceResponseDto.JobContextDto jobContext = null;
+        if (request.getJobId() != null) {
+            var jobOpt = jobRepository.findById(request.getJobId());
+            if (jobOpt.isPresent()) {
+                var job = jobOpt.get();
+                jobContext = ChatInstanceResponseDto.JobContextDto.builder()
+                        .id(job.getId())
+                        .title(job.getName())
+                        .workModel(job.getWorkModel())
+                        .build();
+            }
+        }
+
+        String roleStr = recipient.getRole() != null ? recipient.getRole().name() : "ROLE_CUSTOMER";
+        String companyName = recipient.getCompany() != null ? recipient.getCompany().getName() : null;
+        String avatarUrl = UserService.buildAvatarUrl(recipient);
+
+        ChatInstanceResponseDto.InterlocutorDto interlocutor = ChatInstanceResponseDto.InterlocutorDto.builder()
+                .id(recipient.getId())
+                .name(recipient.getUsername())
+                .email(recipient.getEmail())
+                .role(roleStr)
+                .companyName(companyName)
+                .avatarUrl(avatarUrl)
+                .build();
+
+        return ChatInstanceResponseDto.builder()
+                .chatId(chat.getId())
+                .status(chat.getStatus())
+                .wsEndpoint("/ws-chat")
+                .sessionTicket(sessionTicket)
+                .ticketExpiresInSeconds(60)
+                .topicDestination("/topic/chats/" + chat.getId())
+                .userNotificationDestination("/topic/users/" + currentUser.getId() + "/messages")
+                .appSendDestination("/app/chat/" + chat.getId() + "/send")
+                .interlocutor(interlocutor)
+                .jobContext(jobContext)
+                .recentMessages(recentMessages)
+                .build();
+    }
 
     @Transactional
     public ChatResponseDto getOrCreateChat(ChatRequestDto request, String authenticatedEmail) {

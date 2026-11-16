@@ -42,6 +42,8 @@ public class SecurityConfiguration {
             "/favicon.svg",
             "/assets/**",
             "/error",
+            "/ws-chat",
+            "/ws-chat/**",
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html"

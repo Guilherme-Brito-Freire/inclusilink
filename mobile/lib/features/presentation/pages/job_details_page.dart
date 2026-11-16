@@ -9,6 +9,7 @@ import 'package:inclusilink_mobile/core/services/location_distance_service.dart'
 import 'package:inclusilink_mobile/core/theme/app_colors.dart';
 import 'package:inclusilink_mobile/core/widgets/custom_app_bar.dart';
 import 'package:inclusilink_mobile/features/data/models/job_opportunity_model.dart';
+import 'chat_conversation_page.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -325,21 +326,60 @@ class _JobDetailsPageState extends State<JobDetailsPage> {
                                 color: const Color(0xFF81C784),
                               ),
                             ),
-                            child: const Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(
-                                  Icons.check_circle_rounded,
-                                  color: Color(0xFF2E7D32),
-                                  size: 20,
+                                const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Color(0xFF2E7D32),
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        'Você já se candidatou a esta oportunidade! Acompanhe as atualizações no seu perfil.',
+                                        style: TextStyle(
+                                          color: Color(0xFF1B5E20),
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    'Você já se candidatou a esta oportunidade! Acompanhe as atualizações no seu perfil.',
-                                    style: TextStyle(
-                                      color: Color(0xFF1B5E20),
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
+                                const SizedBox(height: 10),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () {
+                                      final intJobId = int.tryParse(job.id.replaceAll(RegExp(r'\D'), ''));
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => ChatConversationPage(
+                                            targetUserId: 0,
+                                            targetUserName: job.companyName,
+                                            jobId: intJobId,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF1B5E20),
+                                      side: const BorderSide(color: Color(0xFF81C784), width: 1.2),
+                                      padding: const EdgeInsets.symmetric(vertical: 10),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                                    label: const Text(
+                                      'Conversar com a Empresa em Tempo Real',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   ),
                                 ),

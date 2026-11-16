@@ -156,6 +156,24 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handler para 405 - METHOD NOT ALLOWED.
+     */
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(
+            org.springframework.web.HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("405 Method Not Allowed em '{}': {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = ErrorResponse.of(
+                HttpStatus.METHOD_NOT_ALLOWED.value(),
+                HttpStatus.METHOD_NOT_ALLOWED.getReasonPhrase(),
+                "Método HTTP " + ex.getMethod() + " não é suportado para este endpoint",
+                request.getRequestURI()
+        );
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(response);
+    }
+
+    /**
      * Handler GERAL para qualquer exceção não tratada especificamente (500 - INTERNAL SERVER ERROR).
      */
     @ExceptionHandler(Exception.class)

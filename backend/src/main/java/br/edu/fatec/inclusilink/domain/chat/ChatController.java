@@ -21,6 +21,17 @@ public class ChatController {
     private final ChatService chatService;
     private final ChatWebSocketService chatWebSocketService;
 
+    @PostMapping("/instance")
+    @Operation(summary = "Autenticar e instanciar sessão de chat", description = "Valida os participantes, recupera ou inicializa a conversa, gera o ticket de autenticação WebSocket de uso único e retorna as rotas STOMP")
+    public ResponseEntity<ChatInstanceResponseDto> initiateInstance(
+            @Valid @RequestBody ChatInstanceRequestDto request,
+            Authentication authentication
+    ) {
+        String email = authentication != null ? authentication.getName() : null;
+        ChatInstanceResponseDto response = chatService.initiateChatInstance(request, email);
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping
     @Operation(summary = "Criar ou obter conversa", description = "Inicia uma nova conversa entre dois usuários ou retorna a existente")
     public ResponseEntity<ChatResponseDto> getOrCreateChat(
