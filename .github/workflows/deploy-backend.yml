@@ -1,0 +1,90 @@
+name: Deploy Backend (Rocky Linux 10)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - 'compose.yaml'
+      - 'scripts/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Branch para realizar o deploy'
+        required: true
+        default: 'main'
+
+concurrency:
+  group: deploy-backend-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ----------------------------------------------------------------------------
+  # Etapa 1: Validação e Compilação prévia do Backend
+  # ----------------------------------------------------------------------------
+  verify-build:
+    name: Validar Build Spring Boot
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK 17 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'maven'
+
+      - name: Compilar Backend (Skip Tests)
+        run: |
+          cd backend
+          chmod +x mvnw
+          ./mvnw clean compile -B -DskipTests
+
+  # ----------------------------------------------------------------------------
+  # Etapa 2: Deploy no Servidor Rocky Linux 10 via SSH
+  # ----------------------------------------------------------------------------
+  deploy-server:
+    name: Executar Deploy no Rocky Linux 10
+    needs: verify-build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Disparar Script de Deploy no Servidor
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          passphrase: ${{ secrets.SERVER_SSH_PASSPHRASE }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          timeout: 120s
+          command_timeout: 30m
+          script: |
+            set -e
+            DEPLOY_PATH="${{ secrets.SERVER_DEPLOY_PATH || '/opt/inclusilink' }}"
+            BRANCH="${{ github.event.inputs.branch || github.ref_name }}"
+
+            echo "=================================================="
+            echo "🚀 Conectado com sucesso ao servidor Rocky Linux 10"
+            echo "📂 Diretório de Deploy: $DEPLOY_PATH"
+            echo "🌿 Branch selecionada: $BRANCH"
+            echo "=================================================="
+
+            # Se a pasta do projeto ainda não existir, realiza o clone inicial
+            if [ ! -d "$DEPLOY_PATH/.git" ]; then
+              echo "📋 Repositório não encontrado em $DEPLOY_PATH. Clonando..."
+              mkdir -p "$DEPLOY_PATH"
+              git clone git@github.com:${{ github.repository }}.git "$DEPLOY_PATH"
+            fi
+
+            cd "$DEPLOY_PATH"
+
+            # Garante permissão de execução nos scripts
+            chmod +x scripts/*.sh 2>/dev/null || true
+
+            # Executa o script de deploy automatizado no servidor
+            bash scripts/deploy-backend.sh "$BRANCH"

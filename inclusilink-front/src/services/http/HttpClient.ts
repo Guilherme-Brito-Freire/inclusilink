@@ -1,3 +1,5 @@
+import { API_BASE_URL } from "../../config/env";
+
 export class HttpError extends Error {
   public readonly status: number;
   public readonly data: unknown;
@@ -24,7 +26,7 @@ export class HttpClient {
   private expirationListeners: Set<ExpirationListener> = new Set();
 
   private constructor() {
-    this.baseUrl = (import.meta as any).env?.VITE_API_URL || "http://localhost:8080";
+    this.baseUrl = API_BASE_URL;
     this.token = this.loadTokenFromStorage();
 
     // Se o token já carregou expirado, limpa-o imediatamente

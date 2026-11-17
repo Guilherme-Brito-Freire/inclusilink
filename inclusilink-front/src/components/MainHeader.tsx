@@ -7,6 +7,7 @@ import type { NavUser, Page } from "../types";
 import { Logo } from "./Logo";
 import { BellIcon, ChevronDown, ChatIcon } from "./ui/Icons";
 import { NotificationDropdown } from "./notifications/NotificationDropdown";
+import { resolveMediaUrl } from "../config/env";
 
 export const MainHeader = ({
   go: goProp,
@@ -164,11 +165,7 @@ export const MainHeader = ({
             >
               {authUser?.avatarUrl && !avatarError ? (
                 <img
-                  src={
-                    authUser.avatarUrl.startsWith("http")
-                      ? authUser.avatarUrl
-                      : `${(import.meta as any).env?.VITE_API_URL || "http://localhost:8080"}${authUser.avatarUrl}`
-                  }
+                  src={resolveMediaUrl(authUser.avatarUrl)}
                   alt={resolvedUser.name}
                   onError={() => setAvatarError(true)}
                   className="w-10 h-10 rounded-full object-cover border border-brand-mint"

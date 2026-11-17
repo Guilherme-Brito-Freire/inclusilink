@@ -5,6 +5,7 @@ import { ChatApiService } from "../../services/api/chatService";
 import { StompChatClient, type ConnectionState } from "../../services/chat/StompChatClient";
 import type { ChatInstance, ChatMessage, ChatRoom } from "../../domain/models/ChatModels";
 import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
+import { getWebSocketUrl } from "../../config/env";
 import {
   ChatIcon,
   SendIcon,
@@ -143,11 +144,10 @@ export const ChatContainer: React.FC = () => {
       stompClientRef.current = null;
     }
 
-    const httpBase = (import.meta as any).env?.VITE_API_URL || "http://localhost:8080";
-    const wsBase = httpBase.replace(/^http/, "ws");
-    const wsUrl = `${wsBase}${activeInstance.wsEndpoint}?ticket=${encodeURIComponent(
+    const wsUrl = getWebSocketUrl(
+      activeInstance.wsEndpoint,
       activeInstance.sessionTicket
-    )}`;
+    );
 
     const token = localStorage.getItem("inclusilink_token");
 

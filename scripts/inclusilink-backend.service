@@ -1,0 +1,15 @@
+[Unit]
+Description=InclusiLink Backend e Servicos Docker
+Requires=docker.service
+After=docker.service network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/inclusilink
+ExecStart=/usr/bin/docker compose -f /opt/inclusilink/compose.yaml up -d
+ExecStop=/usr/bin/docker compose -f /opt/inclusilink/compose.yaml down
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

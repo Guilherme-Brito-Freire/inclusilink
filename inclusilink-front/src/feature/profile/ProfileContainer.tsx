@@ -4,6 +4,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { useJobApplications } from "../../hooks/useJobApplications";
 import { useNavigation } from "../../hooks/useNavigation";
 import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
+import { resolveMediaUrl } from "../../config/env";
 import { UserApiService, type UserProfileResponse } from "../../services/api/userService";
 import { AuthService } from "../../services/api/authService";
 import { PostApiService } from "../../services/api/postService";
@@ -317,11 +318,8 @@ export const ProfileContainer: React.FC = () => {
   };
 
   const getFullAvatarUrl = (path?: string) => {
-    if (!path) return undefined;
-    const resolvedPath =
-      path.startsWith("http://") || path.startsWith("https://")
-        ? path
-        : `${(import.meta as any).env?.VITE_API_URL || "http://localhost:8080"}${path.startsWith("/") ? path : `/${path}`}`;
+    const resolvedPath = resolveMediaUrl(path);
+    if (!resolvedPath) return undefined;
     return `${resolvedPath}${resolvedPath.includes("?") ? "&" : "?"}v=${avatarVersion}`;
   };
 
