@@ -6,6 +6,7 @@ export interface ChatMessage {
   senderEmail?: string;
   content: string;
   sentAt: string;
+  status?: "sending" | "sent" | "error";
 }
 
 export interface Interlocutor {

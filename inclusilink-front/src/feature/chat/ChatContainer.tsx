@@ -12,6 +12,7 @@ import {
   BriefcaseIcon,
   ArrowLeft,
   CheckCircle,
+  ClockIcon,
 } from "../../components/ui/Icons";
 
 export const ChatContainer: React.FC = () => {
@@ -163,10 +164,27 @@ export const ChatContainer: React.FC = () => {
           if (body && typeof body === "object") {
             const newMsg = body as ChatMessage;
             setMessages((prev) => {
+              // 1. Se a mensagem já existe com o mesmo ID positivo do banco, não duplica
               if (prev.some((m) => m.id > 0 && m.id === newMsg.id)) {
                 return prev;
               }
-              return [...prev, newMsg];
+
+              // 2. Se for confirmação de uma mensagem otimista pendente (id < 0), substitui
+              const pendingIdx = prev.findIndex(
+                (m) =>
+                  m.id < 0 &&
+                  (m.senderId === newMsg.senderId || m.senderName === "Você" || m.senderId === (authUser?.id || 0)) &&
+                  m.content.trim() === newMsg.content.trim()
+              );
+
+              if (pendingIdx !== -1) {
+                const next = [...prev];
+                next[pendingIdx] = { ...newMsg, status: "sent" };
+                return next;
+              }
+
+              // 3. Caso contrário, adiciona a nova mensagem
+              return [...prev, { ...newMsg, status: "sent" }];
             });
             shouldAutoScrollRef.current = true;
           }
@@ -184,7 +202,7 @@ export const ChatContainer: React.FC = () => {
       client.disconnect();
       stompClientRef.current = null;
     };
-  }, [activeInstance]);
+  }, [activeInstance, authUser?.id]);
 
   // Rolagem suave para o fim ao receber nova mensagem
   useEffect(() => {
@@ -271,9 +289,10 @@ export const ChatContainer: React.FC = () => {
       senderName: authUser?.username || "Você",
       content: text,
       sentAt: new Date().toISOString(),
+      status: "sending",
     };
 
-    // Adiciona otimisticamente
+    // Adiciona otimisticamente com estado pendente (ícone de relógio)
     setMessages((prev) => [...prev, optimisticMessage]);
     shouldAutoScrollRef.current = true;
 
@@ -287,16 +306,23 @@ export const ChatContainer: React.FC = () => {
       } else {
         // Fallback via REST
         const sent = await ChatApiService.sendMessageRest(activeInstance.chatId, text);
-        // Atualiza a mensagem otimista pelo ID real
-        setMessages((prev) => prev.map((m) => (m.id === optimisticId ? sent : m)));
+        // Atualiza a mensagem otimista pelo ID real e status confirmado
+        setMessages((prev) =>
+          prev.map((m) => (m.id === optimisticId ? { ...sent, status: "sent" } : m))
+        );
       }
     } catch {
       // Fallback em caso de erro no envio
       try {
         const sent = await ChatApiService.sendMessageRest(activeInstance.chatId, text);
-        setMessages((prev) => prev.map((m) => (m.id === optimisticId ? sent : m)));
+        setMessages((prev) =>
+          prev.map((m) => (m.id === optimisticId ? { ...sent, status: "sent" } : m))
+        );
       } catch (err) {
         console.error("Falha ao enviar mensagem:", err);
+        setMessages((prev) =>
+          prev.map((m) => (m.id === optimisticId ? { ...m, status: "error" } : m))
+        );
       }
     } finally {
       setIsSending(false);
@@ -496,24 +522,19 @@ export const ChatContainer: React.FC = () => {
                       )}
                     </h3>
 
-                    {/* Status de Conexão em Tempo Real */}
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span
-                        className={`w-2 h-2 rounded-full ${
-                          connectionState === "connected"
-                            ? "bg-emerald-500 animate-pulse"
-                            : connectionState === "reconnecting"
-                            ? "bg-amber-500 animate-ping"
-                            : "bg-slate-400"
-                        }`}
-                      />
-                      <span className="text-[11px] text-muted">
-                        {connectionState === "connected"
-                          ? "Online • Conectado em tempo real"
-                          : connectionState === "reconnecting"
-                          ? "Reconectando WebSocket..."
-                          : "Desconectado"}
+                    {/* Informações do Interlocutor */}
+                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-muted">
+                      <span>
+                        {activeInstance.interlocutor.role === "ROLE_COMPANY"
+                          ? "Empresa Parceira"
+                          : "Membro da Comunidade"}
+                        {activeInstance.interlocutor.email && ` • ${activeInstance.interlocutor.email}`}
                       </span>
+                      {connectionState === "reconnecting" && (
+                        <span className="text-amber-600 font-medium text-[10px]">
+                          (Reconectando...)
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -577,6 +598,8 @@ export const ChatContainer: React.FC = () => {
                 ) : (
                   messages.map((msg) => {
                     const isOutgoing = msg.senderId === authUser?.id || msg.senderName === "Você";
+                    const isPending = msg.id < 0 || msg.status === "sending";
+                    const isError = msg.status === "error";
 
                     return (
                       <div
@@ -599,13 +622,25 @@ export const ChatContainer: React.FC = () => {
                           )}
                           <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                           <div
-                            className={`mt-1.5 text-[10px] flex items-center justify-end gap-1 ${
+                            className={`mt-1.5 text-[10px] flex items-center justify-end gap-1.5 ${
                               isOutgoing ? "text-slate-300" : "text-muted"
                             }`}
                           >
                             <span>{formatTime(msg.sentAt)}</span>
                             {isOutgoing && (
-                              <CheckCircle className="w-3 h-3 text-brand-teal" />
+                              isPending ? (
+                                <span title="Enviando...">
+                                  <ClockIcon className="w-3.5 h-3.5 text-slate-300 animate-pulse" />
+                                </span>
+                              ) : isError ? (
+                                <span title="Erro ao enviar mensagem" className="text-rose-400 font-bold text-[11px]">
+                                  ✕
+                                </span>
+                              ) : (
+                                <span title="Enviada com sucesso">
+                                  <CheckCircle className="w-3.5 h-3.5 text-brand-teal" />
+                                </span>
+                              )
                             )}
                           </div>
                         </div>

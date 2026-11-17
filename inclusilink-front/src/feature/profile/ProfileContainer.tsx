@@ -434,11 +434,6 @@ export const ProfileContainer: React.FC = () => {
               </div>
             )}
 
-            <span
-              className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white"
-              title="Online"
-            />
-
             {!isViewingOtherUser && (
               <>
                 <input
