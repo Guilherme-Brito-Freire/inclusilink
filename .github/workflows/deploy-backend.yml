@@ -42,7 +42,9 @@ jobs:
         run: |
           cd backend
           chmod +x mvnw
-          ./mvnw clean compile -B -DskipTests
+          ./mvnw clean compile -B -DskipTests \
+            -Dmaven.wagon.http.retryHandler.count=3 \
+            -Daether.connector.http.connectionMaxTtl=30
 
   # ----------------------------------------------------------------------------
   # Etapa 2: Deploy no Servidor Rocky Linux 10 via SSH
