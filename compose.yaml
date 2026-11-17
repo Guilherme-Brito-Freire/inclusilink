@@ -71,12 +71,14 @@ services:
     environment:
       - ACME_EMAIL=${ACME_EMAIL}
       - SITE_ADDRESS=${DOMAIN:-${SERVER_IP}.sslip.io}
+      - GRAFANA_DOMAIN=${GRAFANA_DOMAIN:-grafana.${SERVER_IP}.sslip.io}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
       - backend
+      - grafana
   grafana:
     image: grafana/grafana-oss:latest
     restart: unless-stopped
