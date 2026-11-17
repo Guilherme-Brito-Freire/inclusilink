@@ -151,10 +151,12 @@ export const ProfileContainer: React.FC = () => {
   useEffect(() => {
     if (isViewingOtherUser && targetIdNum) {
       loadOtherUserProfile(targetIdNum);
-    } else if (!isViewingOtherUser && authUser?.id) {
-      refreshUser();
+    } else {
+      setTargetUser(null);
+      setUserPosts([]);
+      setTargetError(null);
     }
-  }, [isViewingOtherUser, targetIdNum, authUser?.id, loadOtherUserProfile, refreshUser]);
+  }, [isViewingOtherUser, targetIdNum, loadOtherUserProfile]);
 
   const activeAvatarUrl = isViewingOtherUser ? targetUser?.avatarUrl : authUser?.avatarUrl;
 

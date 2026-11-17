@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import { HttpClient } from "../services/http/HttpClient";
 import { AuthService, type AuthResponse } from "../services/api/authService";
 import { UserDataClass } from "../domain/models/UserDataClass";
@@ -97,7 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [fetchCurrentUser]);
 
-  const login = async (credentials: { email: string; password: string }): Promise<AuthResponse> => {
+  const login = useCallback(async (credentials: { email: string; password: string }): Promise<AuthResponse> => {
     setIsLoading(true);
     try {
       const response = await AuthService.login(credentials);
@@ -116,9 +116,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const register = async (userData: UserDataClass): Promise<AuthResponse> => {
+  const register = useCallback(async (userData: UserDataClass): Promise<AuthResponse> => {
     setIsLoading(true);
     try {
       const response = await AuthService.register(userData);
@@ -137,32 +137,35 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     AuthService.logout();
     HttpClient.getInstance().clearToken();
     setUser(null);
     setToken(null);
-  };
+  }, []);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     await fetchCurrentUser();
-  };
+  }, [fetchCurrentUser]);
+
+  const contextValue = useMemo<AuthContextType>(
+    () => ({
+      user,
+      token,
+      isAuthenticated: !!token && !!user,
+      isLoading,
+      login,
+      register,
+      logout,
+      refreshUser,
+    }),
+    [user, token, isLoading, login, register, logout, refreshUser]
+  );
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAuthenticated: !!token && !!user,
-        isLoading,
-        login,
-        register,
-        logout,
-        refreshUser,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );
