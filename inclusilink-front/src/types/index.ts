@@ -12,7 +12,8 @@ export type Page =
   | "vaga"
   | "empresa"
   | "empresas"
-  | "empresa-detalhes";
+  | "empresa-detalhes"
+  | "mensagens";
 
 export type AccountRole = "candidato" | "empresa";
 

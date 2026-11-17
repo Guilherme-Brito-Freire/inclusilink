@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:stomp_dart_client/stomp_dart_client.dart';
+import '../api/api_client.dart';
 import '../api/api_config.dart';
 import '../api/chat_api_service.dart';
 import '../../features/data/models/chat_instance_model.dart';
@@ -23,8 +24,10 @@ class WebSocketChatService {
   WebSocketChatService({required this.instance});
 
   /// Inicializa e ativa a conexão STOMP WebSocket
-  void connect() {
+  Future<void> connect() async {
     connectionStatusNotifier.value = 'Conectando ao chat...';
+
+    final token = await ApiClient.getToken();
 
     // Converte a base URL HTTP em WebSocket (ws:// ou wss://)
     final httpBase = ApiConfig.baseUrl;
@@ -55,6 +58,10 @@ class WebSocketChatService {
         },
         stompConnectHeaders: {
           'X-Session-Ticket': instance.sessionTicket,
+          if (token != null) 'Authorization': 'Bearer $token',
+        },
+        webSocketConnectHeaders: {
+          if (token != null) 'Authorization': 'Bearer $token',
         },
         reconnectDelay: const Duration(seconds: 4),
       ),

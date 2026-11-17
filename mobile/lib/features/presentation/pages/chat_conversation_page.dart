@@ -39,12 +39,16 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   List<ChatMessageModel> _messages = [];
   bool _isLoading = true;
+  bool _isLoadingOlder = false;
+  bool _hasMoreOlderMessages = true;
+  int _page = 0;
   String? _errorMessage;
   int _currentUserId = 0;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     if (widget.initialTopic != null && widget.initialTopic!.isNotEmpty) {
       _inputController.text = widget.initialTopic!;
     }
@@ -53,11 +57,92 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
     _messageSub?.cancel();
     _wsService?.dispose();
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.hasClients &&
+        _scrollController.position.pixels <= 100 &&
+        !_isLoadingOlder &&
+        _hasMoreOlderMessages &&
+        !_isLoading &&
+        _instance != null) {
+      _loadOlderMessages();
+    }
+  }
+
+  Future<void> _loadOlderMessages() async {
+    if (_isLoadingOlder || !_hasMoreOlderMessages || _instance == null) return;
+
+    setState(() => _isLoadingOlder = true);
+
+    try {
+      final oldestId = _messages.isNotEmpty
+          ? _messages.firstWhere((m) => m.id > 0, orElse: () => _messages.first).id
+          : null;
+
+      final nextPage = _page + 1;
+      final olderMessages = await ChatApiService.getMessages(
+        _instance!.chatId,
+        page: nextPage,
+        size: 30,
+        beforeId: (oldestId != null && oldestId > 0) ? oldestId : null,
+      );
+
+      if (!mounted) return;
+
+      if (olderMessages.isEmpty) {
+        setState(() {
+          _hasMoreOlderMessages = false;
+          _isLoadingOlder = false;
+        });
+        return;
+      }
+
+      // Evita duplicatas com IDs já presentes na lista
+      final existingIds = _messages.map((m) => m.id).toSet();
+      final filteredNew = olderMessages.where((m) => !existingIds.contains(m.id)).toList();
+
+      if (filteredNew.isEmpty) {
+        setState(() {
+          _hasMoreOlderMessages = false;
+          _isLoadingOlder = false;
+        });
+        return;
+      }
+
+      final prevOffset = _scrollController.hasClients ? _scrollController.offset : 0.0;
+      final prevMaxExtent = _scrollController.hasClients ? _scrollController.position.maxScrollExtent : 0.0;
+
+      setState(() {
+        _page = nextPage;
+        _messages.insertAll(0, filteredNew);
+        if (olderMessages.length < 30) {
+          _hasMoreOlderMessages = false;
+        }
+        _isLoadingOlder = false;
+      });
+
+      // Preserva o ponto de rolagem para que a visualização não pule
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scrollController.hasClients) {
+          final newMaxExtent = _scrollController.position.maxScrollExtent;
+          final diff = newMaxExtent - prevMaxExtent;
+          if (diff > 0) {
+            _scrollController.jumpTo(prevOffset + diff);
+          }
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isLoadingOlder = false);
+      }
+    }
   }
 
   Future<void> _loadUserAndInitChat() async {
@@ -79,9 +164,12 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
 
       if (!mounted) return;
 
+      final recent = List<ChatMessageModel>.from(inst.recentMessages);
       setState(() {
         _instance = inst;
-        _messages = List.from(inst.recentMessages);
+        _messages = recent;
+        _hasMoreOlderMessages = recent.length >= 30;
+        _page = 0;
         _isLoading = false;
       });
 
@@ -358,9 +446,66 @@ class _ChatConversationPageState extends State<ChatConversationPage> {
                         : ListView.builder(
                             controller: _scrollController,
                             padding: const EdgeInsets.symmetric(vertical: 12),
-                            itemCount: _messages.length,
+                            itemCount: _messages.length + 1,
                             itemBuilder: (context, index) {
-                              final msg = _messages[index];
+                              if (index == 0) {
+                                if (_isLoadingOlder) {
+                                  return const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 12),
+                                    child: Center(
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          InclusiSpinner(size: InclusiSpinnerSize.sm),
+                                          SizedBox(width: 8),
+                                          Text(
+                                            'Carregando mensagens anteriores...',
+                                            style: TextStyle(fontSize: 12, color: AppColors.grey),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                }
+                                if (_hasMoreOlderMessages) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(vertical: 6),
+                                    child: Center(
+                                      child: TextButton.icon(
+                                        onPressed: _loadOlderMessages,
+                                        icon: const Icon(
+                                          Icons.history_rounded,
+                                          size: 16,
+                                          color: AppColors.primary,
+                                        ),
+                                        label: const Text(
+                                          'Carregar mensagens anteriores',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  child: Center(
+                                    child: Text(
+                                      'Início da conversa',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: AppColors.grey.withValues(alpha: 0.7),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+
+                              final msg = _messages[index - 1];
                               final isOutgoing = msg.senderId == _currentUserId ||
                                   msg.senderName == 'Você';
                               return ChatBubbleTile(

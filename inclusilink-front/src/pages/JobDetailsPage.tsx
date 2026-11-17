@@ -14,6 +14,7 @@ import {
   PinIcon,
   RouteIcon,
   SendIcon,
+  ChatIcon,
   StarIcon,
 } from "../components/ui/Icons";
 import { RouteMap } from "../feature/jobs/RouteMap";
@@ -360,6 +361,19 @@ export const JobDetailsPage = () => {
                   </>
                 )}
               </button>
+
+              {hasApplied && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const numJobId = job.id ? parseInt(job.id.replace(/\D/g, ""), 10) : undefined;
+                    navigate(`/mensagens?jobId=${numJobId || job.id}`);
+                  }}
+                  className="mt-3 w-full h-11 rounded-lg border-2 border-brand-teal text-brand-teal hover:bg-brand-mint text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <ChatIcon className="w-4 h-4" /> Conversar com a Empresa em Tempo Real
+                </button>
+              )}
             </section>
           </aside>
         </div>

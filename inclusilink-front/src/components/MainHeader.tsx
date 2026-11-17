@@ -5,7 +5,7 @@ import { useAuth } from "../hooks/useAuth";
 import { useNotifications } from "../hooks/useNotifications";
 import type { NavUser, Page } from "../types";
 import { Logo } from "./Logo";
-import { BellIcon, ChevronDown } from "./ui/Icons";
+import { BellIcon, ChevronDown, ChatIcon } from "./ui/Icons";
 import { NotificationDropdown } from "./notifications/NotificationDropdown";
 
 export const MainHeader = ({
@@ -108,6 +108,26 @@ export const MainHeader = ({
               onClose={() => setIsNotificationsOpen(false)}
             />
           </div>
+
+          {/* Botão de Mensagens / Chat */}
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={() => {
+                navigate("/mensagens");
+                window.scrollTo({ top: 0 });
+              }}
+              aria-label="Mensagens e Chat em tempo real"
+              className={`relative inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                page === "mensagens"
+                  ? "bg-brand-sky text-brand-blue"
+                  : "text-ink hover:bg-surface hover:text-brand-blue"
+              }`}
+            >
+              <ChatIcon className="w-4 h-4" />
+              <span className="hidden sm:inline">Mensagens</span>
+            </button>
+          )}
 
           {/* Divisor discreto */}
           <span className="hidden sm:block h-6 w-px bg-line opacity-60 mx-1" />

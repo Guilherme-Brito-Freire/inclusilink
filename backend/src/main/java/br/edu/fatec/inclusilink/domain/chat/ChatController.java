@@ -62,9 +62,14 @@ public class ChatController {
     }
 
     @GetMapping("/{id}/messages")
-    @Operation(summary = "Listar histórico de mensagens", description = "Retorna todas as mensagens enviadas em uma conversa ordenadas cronologicamente")
-    public ResponseEntity<List<MessageResponseDto>> findMessages(@PathVariable Long id) {
-        List<MessageResponseDto> messages = chatService.findMessagesByChatId(id);
+    @Operation(summary = "Listar histórico de mensagens com paginação", description = "Retorna mensagens enviadas em uma conversa ordenadas cronologicamente. Suporta paginação (page, size) ou cursor de mensagens anteriores (beforeId).")
+    public ResponseEntity<List<MessageResponseDto>> findMessages(
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "0") int page,
+            @RequestParam(required = false, defaultValue = "30") int size,
+            @RequestParam(required = false) Long beforeId
+    ) {
+        List<MessageResponseDto> messages = chatService.findMessagesByChatId(id, page, size, beforeId);
         return ResponseEntity.ok(messages);
     }
 

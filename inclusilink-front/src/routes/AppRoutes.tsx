@@ -14,6 +14,7 @@ import { SignupPage } from "../pages/SignupPage";
 import { CompanyPage } from "../pages/CompanyPage";
 import { ExploreCompaniesPage } from "../pages/ExploreCompaniesPage";
 import { CompanyDetailsPage } from "../pages/CompanyDetailsPage";
+import { ChatPage } from "../pages/ChatPage";
 
 export const AppRoutes = () => (
   <Routes>
@@ -109,6 +110,14 @@ export const AppRoutes = () => (
       element={
         <ProtectedRoute>
           <JobFormPage />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path={PAGE_PATHS.mensagens}
+      element={
+        <ProtectedRoute>
+          <ChatPage />
         </ProtectedRoute>
       }
     />

@@ -21,6 +21,7 @@ import {
   LogoutIcon,
   PinIcon,
   ShareIcon,
+  ChatIcon,
 } from "../../components/ui/Icons";
 
 export const ProfileContainer: React.FC = () => {
@@ -504,6 +505,14 @@ export const ProfileContainer: React.FC = () => {
                       {connectFeedback
                         ? isConnected ? "Conexão Ativa! ✓" : "Conexão Removida"
                         : isConnected ? "Conectado ✓" : "Conectar-se"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/mensagens?userId=${targetIdNum}&name=${encodeURIComponent(displayName)}`)}
+                      className="px-3.5 py-2 rounded-lg bg-brand-blue hover:bg-brand-navy text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <ChatIcon className="w-4 h-4" />
+                      <span>Mensagem</span>
                     </button>
                     <button
                       type="button"

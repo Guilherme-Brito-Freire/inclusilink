@@ -31,11 +31,20 @@ class ChatApiService {
             final history = await getMessages(chatId);
             return ChatInstanceModel(
               chatId: chatId,
-              sessionTicket: 'ticket_fallback_$chatId',
+              status: 'ACTIVE',
               wsEndpoint: '/ws-chat',
-              chatTopic: '/topic/chat/$chatId',
-              userQueue: '/user/queue/messages',
-              messages: history,
+              sessionTicket: 'ticket_fallback_$chatId',
+              ticketExpiresInSeconds: 60,
+              topicDestination: '/topic/chats/$chatId',
+              userNotificationDestination: '/topic/users/messages',
+              appSendDestination: '/app/chat/$chatId/send',
+              interlocutor: InterlocutorModel(
+                id: targetUserId,
+                name: 'Destinatário',
+                email: '',
+                role: 'ROLE_CUSTOMER',
+              ),
+              recentMessages: history,
             );
           }
         } catch (_) {}
@@ -56,9 +65,20 @@ class ChatApiService {
     return [];
   }
 
-  /// Busca histórico de mensagens de uma conversa
-  static Future<List<ChatMessageModel>> getMessages(int chatId) async {
-    final response = await ApiClient.get('/chats/$chatId/messages');
+  /// Busca histórico de mensagens de uma conversa com suporte a paginação
+  static Future<List<ChatMessageModel>> getMessages(
+    int chatId, {
+    int page = 0,
+    int size = 30,
+    int? beforeId,
+  }) async {
+    final queryParams = <String>[
+      'page=$page',
+      'size=$size',
+      if (beforeId != null && beforeId > 0) 'beforeId=$beforeId',
+    ].join('&');
+
+    final response = await ApiClient.get('/chats/$chatId/messages?$queryParams');
     if (response is List) {
       return response
           .map((item) => ChatMessageModel.fromJson(item as Map<String, dynamic>))

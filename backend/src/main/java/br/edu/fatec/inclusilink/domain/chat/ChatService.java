@@ -14,10 +14,14 @@ import br.edu.fatec.inclusilink.repository.UserRepository;
 import br.edu.fatec.inclusilink.service.JwtTokenService;
 import br.edu.fatec.inclusilink.domain.user.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Service
@@ -155,12 +159,31 @@ public class ChatService {
 
     @Transactional(readOnly = true)
     public List<MessageResponseDto> findMessagesByChatId(Long chatId) {
+        return findMessagesByChatId(chatId, 0, 30, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MessageResponseDto> findMessagesByChatId(Long chatId, Integer page, Integer size, Long beforeId) {
         if (!chatRepository.existsById(chatId)) {
             throw new NotFoundException("Chat", chatId);
         }
-        return messageRepository.findByChatIdOrderBySentAtAsc(chatId).stream()
+
+        int pageSize = (size != null && size > 0) ? Math.min(size, 100) : 30;
+        int pageIndex = (page != null && page >= 0) ? page : 0;
+        Pageable pageable = PageRequest.of(beforeId != null ? 0 : pageIndex, pageSize);
+
+        List<MessageEntity> entities;
+        if (beforeId != null && beforeId > 0) {
+            entities = messageRepository.findByChatIdAndIdLessThanOrderBySentAtDesc(chatId, beforeId, pageable);
+        } else {
+            entities = messageRepository.findByChatIdOrderBySentAtDesc(chatId, pageable);
+        }
+
+        List<MessageResponseDto> result = new ArrayList<>(entities.stream()
                 .map(this::toMessageResponseDto)
-                .toList();
+                .toList());
+        Collections.reverse(result);
+        return result;
     }
 
     @Transactional
