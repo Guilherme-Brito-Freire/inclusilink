@@ -66,17 +66,13 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
-      - '80:80'
-      - '443:443'
-      - '443:443/udp'
-    env_file:
-      - .env
+      - "80:80"
+      - "443:443"
     environment:
-      - SERVER_IP=${SERVER_IP:-127.0.0.1}
-      - DOMAIN=${DOMAIN:-}
-      - ACME_EMAIL=${ACME_EMAIL:-admin@inclusilink.com.br}
+      - ACME_EMAIL=${ACME_EMAIL}
+      - SITE_ADDRESS=${DOMAIN:-${SERVER_IP}.sslip.io}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
