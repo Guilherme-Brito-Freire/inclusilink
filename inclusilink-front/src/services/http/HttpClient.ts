@@ -175,13 +175,14 @@ export class HttpClient {
   public async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     const activeToken = this.getToken();
 
+    const isFormData = options.body instanceof FormData;
     const headers: Record<string, string> = {
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       Accept: "application/json",
       ...(options.headers as Record<string, string>),
     };
 
-    if (options.body instanceof FormData) {
+    if (isFormData) {
       delete headers["Content-Type"];
     }
 
@@ -239,6 +240,21 @@ export class HttpClient {
     return data as T;
   }
 
+  private prepareBody(body?: unknown): BodyInit | undefined {
+    if (body === undefined || body === null) {
+      return undefined;
+    }
+    if (
+      body instanceof FormData ||
+      body instanceof Blob ||
+      body instanceof ArrayBuffer ||
+      typeof body === "string"
+    ) {
+      return body as BodyInit;
+    }
+    return JSON.stringify(body);
+  }
+
   public get<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
     return this.request<T>(endpoint, { ...options, method: "GET" });
   }
@@ -247,7 +263,7 @@ export class HttpClient {
     return this.request<T>(endpoint, {
       ...options,
       method: "POST",
-      body: body ? JSON.stringify(body) : undefined,
+      body: this.prepareBody(body),
     });
   }
 
@@ -255,7 +271,7 @@ export class HttpClient {
     return this.request<T>(endpoint, {
       ...options,
       method: "PUT",
-      body: body ? JSON.stringify(body) : undefined,
+      body: this.prepareBody(body),
     });
   }
 
@@ -263,7 +279,7 @@ export class HttpClient {
     return this.request<T>(endpoint, {
       ...options,
       method: "PATCH",
-      body: body ? JSON.stringify(body) : undefined,
+      body: this.prepareBody(body),
     });
   }
 
