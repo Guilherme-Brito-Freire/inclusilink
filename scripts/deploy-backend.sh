@@ -40,7 +40,7 @@ fi
 echo "🔄 Atualizando repositório Git..."
 git fetch origin "${TARGET_BRANCH}"
 git checkout "${TARGET_BRANCH}"
-git reset --hard "origin/${TARGET_BRANCH}
+git reset --hard "origin/${TARGET_BRANCH}"
 
 # 3. Verificação do Docker e Docker Compose
 if ! command -v docker &> /dev/null; then
