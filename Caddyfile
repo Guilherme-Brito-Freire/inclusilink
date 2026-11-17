@@ -1,0 +1,32 @@
+{
+    # O Caddy emite certificados SSL gratuitos via Let's Encrypt / ZeroSSL automaticamente
+    # Não precisa comprar domínio nem configurar conta
+    log {
+        output stdout
+        format console
+        level INFO
+    }
+}
+
+# Domínio do Backend (API REST + WebSockets STOMP)
+# Caso DOMAIN não seja fornecido, o Caddy utilizará o wildcard sslip.io: {$SERVER_IP}.sslip.io
+# Exemplo: 198.51.100.25.sslip.io -> Emite certificado SSL Let's Encrypt / ZeroSSL automaticamente!
+{$DOMAIN:{$SERVER_IP}.sslip.io} {
+    encode zstd gzip
+
+    # Proxy reverso para o Spring Boot
+    # O Caddy gerencia nativamente a negociação de WebSockets (Connection: Upgrade) para /ws-chat
+    reverse_proxy backend:8080 {
+        header_up Host {upstream_hostport}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    # Cabeçalhos de segurança recomendados para integração com a Vercel
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}

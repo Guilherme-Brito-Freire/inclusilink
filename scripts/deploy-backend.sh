@@ -92,11 +92,19 @@ fi
 echo "🧹 Limpando imagens órfãs do Docker..."
 docker image prune -f > /dev/null 2>&1 || true
 
+SERVER_IP_VAL=$(grep "^SERVER_IP=" .env 2>/dev/null | cut -d '=' -f2 | tr -d ' "\r' || echo "")
+DOMAIN_VAL=$(grep "^DOMAIN=" .env 2>/dev/null | cut -d '=' -f2 | tr -d ' "\r' || echo "")
+PUBLIC_HOST="${DOMAIN_VAL:-${SERVER_IP_VAL}.sslip.io}"
+
 echo "=================================================="
 echo "🎉 Deploy do Backend Concluído com Sucesso!"
 echo "📡 Endpoints ativos:"
-echo "   - API Backend:     http://localhost:8080"
-echo "   - Documentação:    http://localhost:8080/swagger-ui.html"
-echo "   - MinIO S3 API:    http://localhost:9000"
-echo "   - MinIO Console:   http://localhost:9001"
+if [ -n "$SERVER_IP_VAL" ] || [ -n "$DOMAIN_VAL" ]; then
+    echo "   - HTTPS Público (Caddy + sslip.io): https://${PUBLIC_HOST}"
+    echo "   - WebSockets Seguro (WSS):          wss://${PUBLIC_HOST}/ws-chat"
+    echo "   - Swagger Docs HTTPS:               https://${PUBLIC_HOST}/swagger-ui.html"
+fi
+echo "   - Backend Direto (Local):           http://localhost:8080"
+echo "   - MinIO S3 API:                     http://localhost:9000"
+echo "   - MinIO Console:                    http://localhost:9001"
 echo "=================================================="

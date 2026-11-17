@@ -41,11 +41,17 @@ echo "6. Configurando regras de Firewall (firewalld)..."
 systemctl enable --now firewalld
 
 # Portas necessárias:
-# 8080: Backend Spring Boot API e WebSockets
-# 9000: MinIO S3 API (Storage de Avatares e Arquivos)
-# 9001: MinIO Console Web
-# 22:   SSH
+# 80/tcp:  HTTP (Desafio Let's Encrypt / redirecionamento HTTPS do Caddy)
+# 443/tcp: HTTPS (Caddy Proxy Reverso com certificado sslip.io)
+# 443/udp: HTTP/3 (QUIC)
+# 8080:    Backend Spring Boot API e WebSockets
+# 9000:    MinIO S3 API (Storage de Avatares e Arquivos)
+# 9001:    MinIO Console Web
+# 22:      SSH
 firewall-cmd --permanent --add-port=22/tcp || true
+firewall-cmd --permanent --add-port=80/tcp
+firewall-cmd --permanent --add-port=443/tcp
+firewall-cmd --permanent --add-port=443/udp
 firewall-cmd --permanent --add-port=8080/tcp
 firewall-cmd --permanent --add-port=9000/tcp
 firewall-cmd --permanent --add-port=9001/tcp
