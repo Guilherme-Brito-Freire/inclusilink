@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 @Entity
 @Table(name = "tb_message")
@@ -36,5 +37,5 @@ public class MessageEntity {
 
     @Column(name = "sent_at", nullable = false)
     @Builder.Default
-    private LocalDateTime sentAt = LocalDateTime.now();
+    private LocalDateTime sentAt = LocalDateTime.now(ZoneOffset.UTC);
 }

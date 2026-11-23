@@ -21,6 +21,7 @@ import { useNavigation } from "../hooks/useNavigation";
 import { useAuth } from "../hooks/useAuth";
 import { PostApiService } from "../services/api/postService";
 import { CommentDataClass } from "../domain/models/CommentDataClass";
+import { formatTimeAgo } from "../utils/date";
 import type { BannerIconType, FeedPost, PostComment } from "../types";
 
 export const PostDetailsPage = () => {
@@ -55,7 +56,7 @@ export const PostDetailsPage = () => {
                 id: String(c.id),
                 authorName: c.authorName || "Membro",
                 authorRole: c.authorRole || "Comunidade",
-                timeAgo: "recente",
+                timeAgo: c.createdAt ? formatTimeAgo(c.createdAt) : "recente",
                 text: c.text || "",
               }))
             : [];
@@ -71,7 +72,7 @@ export const PostDetailsPage = () => {
             authorId: data.authorId || 1,
             authorName: data.authorName || "Comunidade InclusiLink",
             authorRole: data.location || "Membro da Comunidade",
-            timeAgo: data.createdAt ? new Date(data.createdAt).toLocaleDateString() : "Recente",
+            timeAgo: data.createdAt ? formatTimeAgo(data.createdAt) : "Recente",
             tag: data.tag || "Comunidade",
             title: data.name || "Publicação Inclusiva",
             content: data.description || data.content || "",

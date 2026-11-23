@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Service
@@ -57,7 +58,7 @@ public class JobApplicationService {
                 .job(job)
                 .candidate(candidate)
                 .status(initialStatus)
-                .appliedAt(LocalDateTime.now())
+                .appliedAt(LocalDateTime.now(ZoneOffset.UTC))
                 .build();
 
         JobApplicationEntity saved = jobApplicationRepository.save(application);
@@ -72,7 +73,7 @@ public class JobApplicationService {
                         .category("Candidatura")
                         .iconType("work")
                         .isUnread(true)
-                        .createdAt(LocalDateTime.now())
+                        .createdAt(LocalDateTime.now(ZoneOffset.UTC))
                         .build());
             } catch (Exception ignored) {
             }
@@ -157,7 +158,7 @@ public class JobApplicationService {
                         .category("Candidatura")
                         .iconType(isApproved ? "celebration" : "bell")
                         .isUnread(true)
-                        .createdAt(LocalDateTime.now())
+                        .createdAt(LocalDateTime.now(ZoneOffset.UTC))
                         .build());
             } catch (Exception ignored) {
             }

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.*;
 
 @Service
@@ -89,7 +90,7 @@ public class DevDatabaseService {
         return DevDatabaseResponseDto.builder()
                 .status("SUCCESS")
                 .message("Banco de dados resetado com sucesso! Usuário administrador recriado.")
-                .timestamp(LocalDateTime.now())
+                .timestamp(LocalDateTime.now(ZoneOffset.UTC))
                 .adminUser(UserCredentialDto.builder()
                         .email(admin.getEmail())
                         .password(ADMIN_PASSWORD)
@@ -359,14 +360,14 @@ public class DevDatabaseService {
         jobApplicationRepository.save(JobApplicationEntity.builder()
                 .job(job1)
                 .candidate(candidate)
-                .appliedAt(LocalDateTime.now().minusDays(2))
+                .appliedAt(LocalDateTime.now(ZoneOffset.UTC).minusDays(2))
                 .status("ACCEPTED")
                 .build());
 
         jobApplicationRepository.save(JobApplicationEntity.builder()
                 .job(job2)
                 .candidate(candidate)
-                .appliedAt(LocalDateTime.now().minusDays(1))
+                .appliedAt(LocalDateTime.now(ZoneOffset.UTC).minusDays(1))
                 .status("PENDING")
                 .build());
 
@@ -391,7 +392,7 @@ public class DevDatabaseService {
                         "Interesse em boas práticas de acessibilidade mobile e web",
                         "Plano de saúde, auxílio home office e bolsa de estudos integral"
                 )))
-                .createdAt(LocalDateTime.now().minusHours(2))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusHours(2))
                 .build());
 
         commentRepository.save(CommentEntity.builder()
@@ -399,7 +400,7 @@ public class DevDatabaseService {
                 .authorName("Lucas Andrade")
                 .authorRole("Desenvolvedor Flutter")
                 .text("Que iniciativa incrível! O processo seletivo conta com intérprete de Libras?")
-                .createdAt(LocalDateTime.now().minusHours(1))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusHours(1))
                 .build());
 
         commentRepository.save(CommentEntity.builder()
@@ -407,7 +408,7 @@ public class DevDatabaseService {
                 .authorName("TechNova Brasil")
                 .authorRole("Empresa Parceira")
                 .text("Sim, Lucas! Todas as etapas contam com suporte completo em Libras e adaptações personalizadas.")
-                .createdAt(LocalDateTime.now().minusMinutes(45))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(45))
                 .build());
 
         PostEntity post2 = postRepository.save(PostEntity.builder()
@@ -429,7 +430,7 @@ public class DevDatabaseService {
                         "Testes de usabilidade com usuários de tecnologias assistivas",
                         "Mentoria aberta para novos designers da comunidade InclusiLink"
                 )))
-                .createdAt(LocalDateTime.now().minusHours(4))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusHours(4))
                 .build());
 
         commentRepository.save(CommentEntity.builder()
@@ -437,7 +438,7 @@ public class DevDatabaseService {
                 .authorName("Beatriz Lima")
                 .authorRole("Product Manager")
                 .text("Parabéns, Mari! Seu trabalho em acessibilidade é inspirador!")
-                .createdAt(LocalDateTime.now().minusHours(3))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusHours(3))
                 .build());
 
         // 7. Cria Notificações de teste para o Gabriel
@@ -448,7 +449,7 @@ public class DevDatabaseService {
                 .category("Candidatura")
                 .iconType("video")
                 .isUnread(true)
-                .createdAt(LocalDateTime.now().minusMinutes(15))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(15))
                 .build());
 
         notificationRepository.save(NotificationEntity.builder()
@@ -458,7 +459,7 @@ public class DevDatabaseService {
                 .category("Vaga Próxima")
                 .iconType("work")
                 .isUnread(true)
-                .createdAt(LocalDateTime.now().minusHours(1))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusHours(1))
                 .build());
 
         notificationRepository.save(NotificationEntity.builder()
@@ -468,7 +469,7 @@ public class DevDatabaseService {
                 .category("Comunidade")
                 .iconType("comment")
                 .isUnread(false)
-                .createdAt(LocalDateTime.now().minusHours(3))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusHours(3))
                 .build());
 
         notificationRepository.save(NotificationEntity.builder()
@@ -478,7 +479,7 @@ public class DevDatabaseService {
                 .category("Perfil")
                 .iconType("eye")
                 .isUnread(false)
-                .createdAt(LocalDateTime.now().minusDays(1))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusDays(1))
                 .build());
 
         // Notificações para o recrutador da InovaTech
@@ -489,7 +490,7 @@ public class DevDatabaseService {
                 .category("Candidatura")
                 .iconType("work")
                 .isUnread(true)
-                .createdAt(LocalDateTime.now().minusMinutes(20))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(20))
                 .build());
 
         notificationRepository.save(NotificationEntity.builder()
@@ -499,7 +500,7 @@ public class DevDatabaseService {
                 .category("Empresa")
                 .iconType("celebration")
                 .isUnread(true)
-                .createdAt(LocalDateTime.now().minusHours(2))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusHours(2))
                 .build());
 
         // Notificações para o administrador
@@ -512,7 +513,7 @@ public class DevDatabaseService {
                     .category("Sistema")
                     .iconType("bell")
                     .isUnread(true)
-                    .createdAt(LocalDateTime.now().minusMinutes(5))
+                    .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(5))
                     .build());
         }
 
@@ -521,21 +522,21 @@ public class DevDatabaseService {
                 .user1(candidate)
                 .user2(companyUser)
                 .status("ACTIVE")
-                .createdAt(LocalDateTime.now().minusDays(1))
+                .createdAt(LocalDateTime.now(ZoneOffset.UTC).minusDays(1))
                 .build());
 
         messageRepository.save(MessageEntity.builder()
                 .chat(chat)
                 .sender(companyUser)
                 .content("Olá Gabriel! Vimos sua candidatura para Analista de Suporte e Acessibilidade e gostamos muito do seu perfil. Podemos agendar uma conversa?")
-                .sentAt(LocalDateTime.now().minusMinutes(30))
+                .sentAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(30))
                 .build());
 
         messageRepository.save(MessageEntity.builder()
                 .chat(chat)
                 .sender(candidate)
                 .content("Olá! Muito obrigado pelo retorno. Com certeza, estou disponível!")
-                .sentAt(LocalDateTime.now().minusMinutes(10))
+                .sentAt(LocalDateTime.now(ZoneOffset.UTC).minusMinutes(10))
                 .build());
 
         Map<String, Object> stats = new LinkedHashMap<>();
@@ -552,7 +553,7 @@ public class DevDatabaseService {
         return DevDatabaseResponseDto.builder()
                 .status("SUCCESS")
                 .message("Banco de dados populado com sucesso com todos os dados dos mocks!")
-                .timestamp(LocalDateTime.now())
+                .timestamp(LocalDateTime.now(ZoneOffset.UTC))
                 .adminUser(UserCredentialDto.builder()
                         .email(ADMIN_EMAIL)
                         .password(ADMIN_PASSWORD)

@@ -176,9 +176,11 @@ export class HttpClient {
     const activeToken = this.getToken();
 
     const isFormData = options.body instanceof FormData;
+    const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const headers: Record<string, string> = {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       Accept: "application/json",
+      "X-Timezone": userTimezone,
       ...(options.headers as Record<string, string>),
     };
 

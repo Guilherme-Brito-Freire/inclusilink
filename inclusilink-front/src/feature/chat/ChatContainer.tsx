@@ -6,6 +6,7 @@ import { StompChatClient, type ConnectionState } from "../../services/chat/Stomp
 import type { ChatInstance, ChatMessage, ChatRoom } from "../../domain/models/ChatModels";
 import { InclusiSpinner } from "../../components/feedback/InclusiSpinner";
 import { getWebSocketUrl } from "../../config/env";
+import { formatTime } from "../../utils/date";
 import {
   ChatIcon,
   SendIcon,
@@ -339,17 +340,6 @@ export const ChatContainer: React.FC = () => {
       return otherName.toLowerCase().includes(q) || lastContent.toLowerCase().includes(q);
     });
   }, [chatRooms, searchFilter, authUser?.id]);
-
-  // Formata hora ou data
-  const formatTime = (isoString?: string) => {
-    if (!isoString) return "";
-    try {
-      const date = new Date(isoString);
-      return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    } catch {
-      return "";
-    }
-  };
 
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 h-[calc(100vh-140px)] min-h-[580px] flex flex-col">

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { PostApiService } from "../services/api/postService";
 import { PostDataClass } from "../domain/models/PostDataClass";
 import { CommentDataClass } from "../domain/models/CommentDataClass";
+import { formatTimeAgo } from "../utils/date";
 import type { BannerIconType, FeedPost, PostComment } from "../types";
 
 export const useFeed = (autoFetch: boolean = true) => {
@@ -23,7 +24,7 @@ export const useFeed = (autoFetch: boolean = true) => {
               id: String(c.id),
               authorName: c.authorName || "Membro",
               authorRole: c.authorRole || "Comunidade",
-              timeAgo: "recente",
+              timeAgo: c.createdAt ? formatTimeAgo(c.createdAt) : "recente",
               text: c.text || "",
             }))
           : [];
@@ -39,7 +40,7 @@ export const useFeed = (autoFetch: boolean = true) => {
           authorId: item.authorId || (parseInt(String(item.id), 10) > 0 ? (parseInt(String(item.id), 10) % 3) + 1 : 1),
           authorName: item.authorName || "Comunidade InclusiLink",
           authorRole: item.location || "Membro da Comunidade",
-          timeAgo: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recente",
+          timeAgo: item.createdAt ? formatTimeAgo(item.createdAt) : "Recente",
           tag: item.tag || "Comunidade",
           title: item.name || "Publicação Inclusiva",
           content: item.description || item.content || "",

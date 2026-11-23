@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -70,7 +71,7 @@ public class ChatService {
                             .user1(currentUser)
                             .user2(recipient)
                             .status("ACTIVE")
-                            .createdAt(LocalDateTime.now())
+                            .createdAt(LocalDateTime.now(ZoneOffset.UTC))
                             .build();
                     return chatRepository.save(newChat);
                 });
@@ -135,7 +136,7 @@ public class ChatService {
                             .user1(user1)
                             .user2(user2)
                             .status("ACTIVE")
-                            .createdAt(LocalDateTime.now())
+                            .createdAt(LocalDateTime.now(ZoneOffset.UTC))
                             .build();
                     return chatRepository.save(newChat);
                 });
@@ -204,7 +205,7 @@ public class ChatService {
                 .chat(chat)
                 .sender(sender)
                 .content(request.getContent().trim())
-                .sentAt(LocalDateTime.now())
+                .sentAt(LocalDateTime.now(ZoneOffset.UTC))
                 .build();
 
         MessageEntity saved = messageRepository.save(message);

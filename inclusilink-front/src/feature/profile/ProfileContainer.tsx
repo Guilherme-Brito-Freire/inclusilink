@@ -12,6 +12,7 @@ import {
   JobApplicationApiService,
   type JobApplicationResponse,
 } from "../../services/api/jobApplicationService";
+import { formatDate } from "../../utils/date";
 import {
   AccessIcon,
   BellIcon,
@@ -902,7 +903,7 @@ export const ProfileContainer: React.FC = () => {
 
                     <div className="flex items-center justify-between pt-2 border-t border-line/60 text-xs">
                       <span className="text-muted">
-                        Inscrito em: {app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : "Recentemente"}
+                        Inscrito em: {app.appliedAt ? formatDate(app.appliedAt) : "Recentemente"}
                       </span>
                       <button
                         type="button"

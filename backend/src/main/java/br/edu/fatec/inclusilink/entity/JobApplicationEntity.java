@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 @Entity
 @Table(name = "tb_job_application")
@@ -31,7 +32,7 @@ public class JobApplicationEntity {
 
     @Column(name = "applied_at", nullable = false)
     @Builder.Default
-    private LocalDateTime appliedAt = LocalDateTime.now();
+    private LocalDateTime appliedAt = LocalDateTime.now(ZoneOffset.UTC);
 
     @Builder.Default
     private String status = "PENDING";

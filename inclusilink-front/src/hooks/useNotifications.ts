@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { HttpClient } from "../services/http/HttpClient";
+import { formatTimeAgo } from "../utils/date";
 import type { NotificationIconType, NotificationItem } from "../types";
 
 export const NOTIFICATIONS_UPDATED_EVENT = "inclusilink:notifications-updated";
@@ -55,7 +56,7 @@ export const useNotifications = (autoFetch: boolean = true) => {
           id: String(item.id),
           title: item.title || "Notificação",
           message: item.message || "",
-          timeAgo: item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "recente",
+          timeAgo: item.createdAt ? formatTimeAgo(item.createdAt) : "recente",
           category: item.category || "Geral",
           iconType,
           isUnread: item.unread ?? item.isUnread ?? true,

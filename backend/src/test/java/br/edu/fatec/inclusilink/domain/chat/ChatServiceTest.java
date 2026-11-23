@@ -17,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -175,7 +176,7 @@ class ChatServiceTest {
     @DisplayName("Deve listar histórico de mensagens do chat")
     void shouldListMessagesByChatId() {
         when(chatRepository.existsById(10L)).thenReturn(true);
-        when(messageRepository.findByChatIdOrderBySentAtAsc(10L)).thenReturn(List.of(message));
+        when(messageRepository.findByChatIdOrderBySentAtDesc(anyLong(), any(Pageable.class))).thenReturn(List.of(message));
 
         List<MessageResponseDto> messages = chatService.findMessagesByChatId(10L);
 

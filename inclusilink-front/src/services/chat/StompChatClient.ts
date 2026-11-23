@@ -133,10 +133,12 @@ export class StompChatClient {
   }
 
   private sendConnectFrame(): void {
+    const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
     const headers: Record<string, string> = {
       "accept-version": "1.1,1.2",
       "heart-beat": "10000,10000",
       host: "localhost",
+      "x-timezone": userTimezone,
     };
 
     if (this.options.ticket) {
